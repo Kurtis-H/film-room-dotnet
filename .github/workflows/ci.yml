@@ -53,7 +53,7 @@ jobs:
         run: python3 scripts/prove_bugs.py | tee -a "$GITHUB_STEP_SUMMARY"
 
   e2e:
-    name: Playwright UI and API tests against the running service
+    name: Playwright and k6 against the running service
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -90,6 +90,9 @@ jobs:
         run: pwsh tests/FilmRoom.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Playwright tests
         run: dotnet test tests/FilmRoom.E2ETests -c Release --no-build --logger "console;verbosity=normal"
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+      - name: k6 smoke (10 users for 30 s; fails on errors or slow answers)
+        run: k6 run --quiet load/smoke.js
       - name: Keep traces of failed tests and the service log
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
