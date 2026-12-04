@@ -24,6 +24,8 @@ Stack: ASP.NET Core minimal API, Postgres through Npgsql and Dapper in plain SQL
 |---|---|---|
 | Unit | xUnit.net v3, Shouldly | The rules on both sides of every edge, including the frame arithmetic at 29.97 and 59.94 fps over a 3-hour game, where float math drifts. |
 | API | `WebApplicationFactory`, Testcontainers | The real HTTP pipeline against a real Postgres in Docker. Each test makes its own team through the admin API, so tests never share data. |
+| UI and API, deployed | Playwright for .NET | The service started as in production, driven through its page by role and label, and over HTTP. A failing test leaves a trace. |
+| Smoke load | k6 | 8 athletes and 2 coaches for 30 s: no errors, reads under 200 ms and writes under 400 ms at p95, and the answers still right. |
 | Planted bugs | `scripts/prove_bugs.py` | That the tests catch what they claim to catch (below). |
 | Static analysis | CodeQL, warnings as errors, `dotnet format` | Security and quality findings, and a clean build. |
 
@@ -54,19 +56,32 @@ APP_BUGS=cross-team-film dotnet test FilmRoom.slnx     # watch one bug get caugh
 dotnet build -c Release && python3 scripts/prove_bugs.py
 ```
 
+The Playwright and k6 suites need the service running (next section) and the same admin key:
+
+```sh
+export FILMROOM_BASE_URL=http://localhost:5080 FILMROOM_ADMIN_KEY=change-me
+pwsh tests/FilmRoom.E2ETests/bin/Debug/net10.0/playwright.ps1 install chromium   # once, after a build
+dotnet test tests/FilmRoom.E2ETests
+k6 run load/smoke.js
+```
+
 To run the service, give it a Postgres connection string and an admin key:
 
 ```sh
 ConnectionStrings__FilmRoom="Host=localhost;Username=postgres;Password=postgres;Database=filmroom" \
-FILMROOM_ADMIN_KEY=change-me dotnet run --project src/FilmRoom.Api
+FILMROOM_ADMIN_KEY=change-me dotnet run --project src/FilmRoom.Api --urls http://localhost:5080
 ```
+
+Then open http://localhost:5080 and sign in with a member's API key from `POST /admin/teams/{id}/members`.
 
 ## Layout
 
 ```
-src/FilmRoom.Api/          the service: rules, SQL store, endpoints, planted bugs
+src/FilmRoom.Api/          the service: rules, SQL store, endpoints, page, planted bugs
 tests/FilmRoom.UnitTests/  the rules, no I/O
 tests/FilmRoom.ApiTests/   HTTP against the real app and a real Postgres
+tests/FilmRoom.E2ETests/   Playwright against the running service
+load/smoke.js              k6 smoke test
 scripts/prove_bugs.py      the planted-bug gate
 ```
 
