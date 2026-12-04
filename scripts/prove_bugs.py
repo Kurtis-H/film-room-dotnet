@@ -24,6 +24,10 @@ EXPECTED: dict[str, set[str]] = {
     "playlist-duplicates": {"A_clip_can_only_be_in_a_playlist_once", "A_playlist_total_counts_each_clip_once"},
     "tag-case": {"Tags_ignore_case", "Tags_are_stored_once_whatever_the_case"},
     "athlete-can-edit": {"An_athlete_cannot_make_clips"},
+    "reel-end-frame-inclusive": {"A_reel_has_exactly_its_clips_frames_in_order"},
+    "reel-audio-at-thirty-fps": {"Every_beep_plays_on_its_own_frame"},
+    # Black padding is both extra frames and black ones; its silence keeps sound in sync.
+    "reel-black-gap": {"A_reel_has_exactly_its_clips_frames_in_order", "Joins_have_no_black_frames"},
 }
 
 TRX = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
