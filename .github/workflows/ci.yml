@@ -45,4 +45,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - run: dotnet build FilmRoom.slnx -c Release
-      - run: python3 scripts/prove_bugs.py | tee -a "$GITHUB_STEP_SUMMARY"
+      # shell: bash turns on pipefail, so the script's exit code survives the tee.
+      - name: Prove the planted bugs are caught
+        shell: bash
+        run: python3 scripts/prove_bugs.py | tee -a "$GITHUB_STEP_SUMMARY"

@@ -15,6 +15,7 @@ public sealed class FilmRoomApp(string connectionString) : WebApplicationFactory
     // switch a planted bug on for the whole run.
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:FilmRoom", connectionString);
         builder.UseSetting("FILMROOM_ADMIN_KEY", AdminKey);
     }

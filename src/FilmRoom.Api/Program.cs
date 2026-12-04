@@ -15,7 +15,12 @@ builder.Services.AddSingleton<FilmStore>();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+// In Development (the API tests) the built-in developer page answers with the
+// exception, so a failing test shows why; elsewhere a 500 says nothing more.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler();
+}
 app.UseStatusCodePages();
 await app.Services.GetRequiredService<FilmStore>().EnsureSchemaAsync();
 Endpoints.Map(app);

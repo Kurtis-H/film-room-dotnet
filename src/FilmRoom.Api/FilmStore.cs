@@ -61,7 +61,20 @@ public sealed class FilmStore(NpgsqlDataSource db)
         COALESCE(array_agg(t.tag ORDER BY t.tag) FILTER (WHERE t.tag IS NOT NULL), '{}') AS "Tags"
         """;
 
-    internal sealed record ClipRow(int Id, int GameId, string Title, int StartMs, int EndMs, int FpsNum, int FpsDen, string[] Tags);
+    // Settable properties, not a positional record: Dapper matches a constructor
+    // only when every column's reported type is exact, and Npgsql may report an
+    // array column as Array rather than string[].
+    internal sealed class ClipRow
+    {
+        public int Id { get; init; }
+        public int GameId { get; init; }
+        public string Title { get; init; } = "";
+        public int StartMs { get; init; }
+        public int EndMs { get; init; }
+        public int FpsNum { get; init; }
+        public int FpsDen { get; init; }
+        public string[] Tags { get; init; } = [];
+    }
 
     public async Task EnsureSchemaAsync()
     {
