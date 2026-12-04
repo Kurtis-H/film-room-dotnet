@@ -24,6 +24,7 @@ Stack: ASP.NET Core minimal API, Postgres through Npgsql and Dapper in plain SQL
 |---|---|---|
 | Unit | xUnit.net v4 on Microsoft.Testing.Platform, Shouldly | The rules on both sides of every edge, including the frame arithmetic at 29.97 and 59.94 fps over a 3-hour game, where float math drifts. |
 | API | `WebApplicationFactory`, Testcontainers | The real HTTP pipeline against a real Postgres in Docker. Each test makes its own team through the admin API, so tests never share data. |
+| Video | ffmpeg, a numbered test video | Highlight reels are frame-exact: each clip is exactly the frames the API reports, with no black frames at the joins, and every sound lands on its own frame (below). |
 | UI and API, deployed | Playwright for .NET | The service started as in production, driven through its page by role and label, and over HTTP. A failing test leaves a trace. |
 | Smoke load | k6 | 8 athletes and 2 coaches for 30 s: no errors, reads under 200 ms and writes under 400 ms at p95, and the answers still right. |
 | Planted bugs | `scripts/prove_bugs.py` | That the tests catch what they claim to catch (below). |
@@ -41,14 +42,31 @@ The service carries six real-looking bugs, each switched off unless `APP_BUGS` n
 | `playlist-duplicates` | A clip can be in a playlist twice, doubling its time | a unit test and an API test |
 | `tag-case` | `Turnover` and `turnover` are stored as different tags | a unit test and an API test |
 | `athlete-can-edit` | Athletes can make clips | an API test |
+| `reel-end-frame-inclusive` | Each reel clip runs one frame long | the frame-by-frame reel test |
+| `reel-audio-at-thirty-fps` | Reel audio is cut on a 30 fps clock under 29.97 fps video | the audio sync test |
+| `reel-black-gap` | Black "transition" frames between clips | the frame test and the black-frame test |
 
 CI runs the whole suite once per bug and requires that **exactly** the expected tests fail. A bug no test catches fails the build, and so does a bug that breaks tests written for something else, because that means a test is checking more than its name says.
 
 Building the gate turned up a bug in the gate itself: the step piped the script into `tee`, and without `pipefail` a failing script still passed. It runs under `shell: bash` now, so it can fail.
 
+## Testing video without looking at it
+
+A highlight reel is easy to get almost right. A clip can start one frame late, or audio can drift a few frames from the picture, and nobody notices until a coach does. These checks don't need anyone to watch the reel.
+
+The tests make a 70 s test game at 29.97 fps (`30000/1001`) in which every frame carries its own number, drawn as 16 black or white blocks across the top. A stripe beneath the blocks is white on the left and black on the right in every real frame; a black or blank frame has no stripe. The audio is silent except for a 10 ms beep exactly as every 30th frame starts.
+
+A reel is cut from that game (three clips, out of order) with ffmpeg, then decoded back to pixels and samples:
+
+- **Frames.** The reel's frames, read in order, must be exactly the frames the API reports for each clip, from its start frame up to but not including its end frame. One frame off fails.
+- **Joins.** No frame may be black.
+- **Sync.** Each beep must start within half a frame of the frame it belongs to, wherever the cut moved that frame. Under the 30 fps bug, the clip at 60 s sounds 60 ms (almost 2 frames) late; the correct cut is within 0.1 ms.
+
+Video is trimmed by frame number, so no floating-point time decides the first frame. Audio is trimmed at the exact instant each of those frames starts (`frame * 1001 / 30000`, as a decimal).
+
 ## Run it
 
-You need the .NET 10 SDK and Docker (the API tests start Postgres themselves).
+You need the .NET 10 SDK, Docker (the API tests start Postgres themselves) and ffmpeg (the video tests).
 
 ```sh
 dotnet test --solution FilmRoom.slnx                   # unit and API tests
@@ -77,9 +95,10 @@ Then open http://localhost:5080 and sign in with a member's API key from `POST /
 ## Layout
 
 ```
-src/FilmRoom.Api/          the service: rules, SQL store, endpoints, page, planted bugs
+src/FilmRoom.Api/          the service: rules, SQL store, endpoints, page, reel cutting, planted bugs
 tests/FilmRoom.UnitTests/  the rules, no I/O
 tests/FilmRoom.ApiTests/   HTTP against the real app and a real Postgres
+tests/FilmRoom.VideoTests/ highlight reels, checked frame by frame and beep by beep
 tests/FilmRoom.E2ETests/   Playwright against the running service
 load/smoke.js              k6 smoke test
 scripts/prove_bugs.py      the planted-bug gate
