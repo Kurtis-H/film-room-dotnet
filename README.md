@@ -22,7 +22,7 @@ Stack: ASP.NET Core minimal API, Postgres through Npgsql and Dapper in plain SQL
 
 | Layer | Tools | What it proves |
 |---|---|---|
-| Unit | xUnit.net v3, Shouldly | The rules on both sides of every edge, including the frame arithmetic at 29.97 and 59.94 fps over a 3-hour game, where float math drifts. |
+| Unit | xUnit.net v4 on Microsoft.Testing.Platform, Shouldly | The rules on both sides of every edge, including the frame arithmetic at 29.97 and 59.94 fps over a 3-hour game, where float math drifts. |
 | API | `WebApplicationFactory`, Testcontainers | The real HTTP pipeline against a real Postgres in Docker. Each test makes its own team through the admin API, so tests never share data. |
 | UI and API, deployed | Playwright for .NET | The service started as in production, driven through its page by role and label, and over HTTP. A failing test leaves a trace. |
 | Smoke load | k6 | 8 athletes and 2 coaches for 30 s: no errors, reads under 200 ms and writes under 400 ms at p95, and the answers still right. |
@@ -51,8 +51,8 @@ Building the gate turned up a bug in the gate itself: the step piped the script 
 You need the .NET 10 SDK and Docker (the API tests start Postgres themselves).
 
 ```sh
-dotnet test FilmRoom.slnx                              # unit and API tests
-APP_BUGS=cross-team-film dotnet test FilmRoom.slnx     # watch one bug get caught
+dotnet test --solution FilmRoom.slnx                   # unit and API tests
+APP_BUGS=cross-team-film dotnet test --solution FilmRoom.slnx   # watch one bug get caught
 dotnet build -c Release && python3 scripts/prove_bugs.py
 ```
 
@@ -61,7 +61,7 @@ The Playwright and k6 suites need the service running (next section) and the sam
 ```sh
 export FILMROOM_BASE_URL=http://localhost:5080 FILMROOM_ADMIN_KEY=change-me
 pwsh tests/FilmRoom.E2ETests/bin/Debug/net10.0/playwright.ps1 install chromium   # once, after a build
-dotnet test tests/FilmRoom.E2ETests
+dotnet test --project tests/FilmRoom.E2ETests
 k6 run load/smoke.js
 ```
 
