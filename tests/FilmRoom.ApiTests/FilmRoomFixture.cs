@@ -54,7 +54,7 @@ public sealed class FilmRoomFixture : IAsyncLifetime
     public async Task<Team> NewTeamAsync(string name = "Wildcats")
     {
         using var admin = App.CreateClient();
-        admin.DefaultRequestHeaders.Add("X-Admin-Key", AdminKey);
+        admin.DefaultRequestHeaders.Add("X-Admin-Key", FilmRoomApp.AdminKey);
         var team = await (await admin.PostAsJsonAsync("/admin/teams", new { name })).ReadAsync<TeamOut>();
         var coach = await (await admin.PostAsJsonAsync($"/admin/teams/{team.Id}/members", new { name = "Coach", role = "coach" })).ReadAsync<MemberOut>();
         var athlete = await (await admin.PostAsJsonAsync($"/admin/teams/{team.Id}/members", new { name = "Athlete", role = "athlete" })).ReadAsync<MemberOut>();
