@@ -216,7 +216,7 @@ public sealed class FilmStore(NpgsqlDataSource db)
             $"""
             SELECT {ClipColumns}
             FROM clips c JOIN games g ON g.id = c.game_id LEFT JOIN clip_tags t ON t.clip_id = c.id
-            WHERE c.id IN @Ids AND g.team_id = @TeamId
+            WHERE c.id = ANY(@Ids) AND g.team_id = @TeamId
             GROUP BY c.id, g.fps_num, g.fps_den
             """,
             new { Ids = clipIds.Distinct().ToArray(), TeamId = teamId });
