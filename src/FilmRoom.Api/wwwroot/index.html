@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Film room</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <h1>Film room</h1>
+    <p id="who" class="who" hidden></p>
+    <button id="sign-out" type="button" class="quiet" hidden>Sign out</button>
+  </header>
+
+  <main>
+    <section id="sign-in" class="panel narrow" aria-labelledby="sign-in-title">
+      <h2 id="sign-in-title">Sign in</h2>
+      <form id="sign-in-form">
+        <label for="api-key">API key</label>
+        <input id="api-key" name="apiKey" type="password" autocomplete="off" required>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="sign-in-error" class="error" role="alert"></p>
+    </section>
+
+    <div id="room" class="room" hidden>
+      <nav class="games" aria-labelledby="games-title">
+        <h2 id="games-title">Games</h2>
+        <ul id="game-list"></ul>
+        <p id="no-games" class="muted" hidden>No games yet. A coach adds them.</p>
+      </nav>
+
+      <section id="game" class="panel" aria-labelledby="game-title" hidden>
+        <h2 id="game-title"></h2>
+        <p id="game-meta" class="muted"></p>
+
+        <div class="timeline" id="timeline" role="list" aria-label="Clips on the game timeline"></div>
+
+        <form id="filter-form" class="row">
+          <label for="tag-filter">Tag</label>
+          <input id="tag-filter" name="tag" placeholder="turnover">
+          <button type="submit" class="quiet">Filter</button>
+        </form>
+
+        <table>
+          <caption class="sr-only">Clips</caption>
+          <thead><tr><th scope="col">Clip</th><th scope="col">In</th><th scope="col">Out</th><th scope="col" class="num">Frames</th><th scope="col">Tags</th></tr></thead>
+          <tbody id="clip-rows"></tbody>
+        </table>
+        <p id="no-clips" class="muted" hidden>No clips match.</p>
+
+        <form id="clip-form" class="clip-form" hidden aria-labelledby="clip-form-title">
+          <h3 id="clip-form-title">New clip</h3>
+          <label for="clip-title">Title</label>
+          <input id="clip-title" name="title" required maxlength="200">
+          <div class="pair">
+            <div><label for="clip-start">Start (seconds)</label><input id="clip-start" name="start" type="number" step="0.001" min="0" required></div>
+            <div><label for="clip-end">End (seconds)</label><input id="clip-end" name="end" type="number" step="0.001" min="0" required></div>
+          </div>
+          <label for="clip-tags">Tags, separated by commas</label>
+          <input id="clip-tags" name="tags" placeholder="fast break, transition">
+          <button type="submit">Save clip</button>
+          <p id="clip-error" class="error" role="alert"></p>
+        </form>
+        <p id="status" class="status" role="status"></p>
+      </section>
+
+      <section id="clip" class="panel" aria-labelledby="clip-title-view" hidden>
+        <h2 id="clip-title-view"></h2>
+        <dl id="clip-facts" class="facts"></dl>
+        <p id="clip-error-view" class="error" role="alert"></p>
+        <a href="#/" class="back">All games</a>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

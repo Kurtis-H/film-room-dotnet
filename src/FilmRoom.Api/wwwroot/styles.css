@@ -1,0 +1,69 @@
+:root {
+  --paper: #f2f4f1;
+  --card: #ffffff;
+  --ink: #17211b;
+  --muted: #5b6660;
+  --line: #d5dbd6;
+  --field: #0e6b47;
+  --field-soft: #d8eadf;
+  --error: #b3261e;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; }
+
+.bar { display: flex; align-items: center; gap: 1rem; padding: .75rem 1.5rem; background: var(--ink); color: var(--paper); }
+.bar h1 { margin: 0; }
+.who { margin: 0 0 0 auto; }
+.bar .quiet { color: var(--paper); border-color: var(--muted); }
+
+main { padding: 1.5rem; max-width: 72rem; margin: 0 auto; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1.5rem; }
+.narrow { max-width: 26rem; margin: 3rem auto; }
+.room { display: grid; grid-template-columns: 14rem 1fr; gap: 1.5rem; align-items: start; }
+@media (max-width: 48rem) { .room { grid-template-columns: 1fr; } }
+
+.games ul { list-style: none; margin: 0; padding: 0; }
+.games button { width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; background: none; padding: .5rem .75rem; border-radius: 0; color: var(--ink); }
+.games button[aria-current="true"] { border-left-color: var(--field); background: var(--field-soft); font-weight: 600; }
+
+label { display: block; font-weight: 600; margin: .75rem 0 .25rem; font-size: .9rem; }
+input { font: inherit; width: 100%; padding: .5rem .6rem; border: 1px solid var(--muted); border-radius: 4px; background: var(--card); }
+button { font: inherit; padding: .5rem 1rem; border-radius: 4px; border: 1px solid var(--field); background: var(--field); color: #fff; cursor: pointer; margin-top: .75rem; }
+button.quiet { background: transparent; color: var(--field); }
+:focus-visible { outline: 3px solid var(--field); outline-offset: 2px; }
+
+.row { display: flex; align-items: end; gap: .5rem; margin: 1rem 0; }
+.row label { margin: 0; align-self: center; }
+.row input { max-width: 14rem; }
+.row button { margin: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--line); }
+th { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.num { text-align: right; }
+.tag { display: inline-block; padding: 0 .5rem; margin: 0 .25rem .25rem 0; border-radius: 999px; background: var(--field-soft); font-size: .85rem; }
+
+/* The game at full width; each clip sits where it happens. */
+.timeline { position: relative; height: 2.25rem; margin: 1.25rem 0 .5rem; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 10%), var(--paper); border: 1px solid var(--line); border-radius: 4px; }
+.timeline a { position: absolute; top: 4px; bottom: 4px; min-width: 4px; background: var(--field); border-radius: 2px; }
+.timeline a:hover, .timeline a:focus-visible { background: var(--ink); }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.5rem; font-variant-numeric: tabular-nums; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.muted { color: var(--muted); }
+.error { color: var(--error); font-weight: 600; min-height: 1.5em; margin: .5rem 0 0; }
+.status { color: var(--field); min-height: 1.5em; }
+.back { display: inline-block; margin-top: 1rem; color: var(--field); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
