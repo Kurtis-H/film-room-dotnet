@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FilmRoom.Api/FilmRoom.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FilmRoom.UnitTests/FilmRoom.UnitTests.csproj" />
+    <Project Path="tests/FilmRoom.ApiTests/FilmRoom.ApiTests.csproj" />
+  </Folder>
+</Solution>
