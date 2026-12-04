@@ -29,7 +29,7 @@ public static class ReelPlan
         {
             var seconds = bugs.Has(Bug.ReelAudioAtThirtyFps)
                 ? frame / 30m
-                : frame * fpsDenominator / (decimal)fpsNumerator;
+                : (decimal)frame * fpsDenominator / fpsNumerator;
             return seconds.ToString("0.000000", CultureInfo.InvariantCulture);
         }
 

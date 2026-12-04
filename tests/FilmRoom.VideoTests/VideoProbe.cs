@@ -35,7 +35,7 @@ public static class VideoProbe
                     sum += f[(y * W) + x];
                 }
             }
-            return sum / (double)((x1 - x0) * (y1 - y0));
+            return sum / ((double)(x1 - x0) * (y1 - y0));
         }
 
         var brightness = Mean(frame, 0, W, 0, H);
@@ -69,7 +69,7 @@ public static class VideoProbe
                 // A beep starts after at least 20 ms of quiet.
                 if (quiet >= TestVideo.SampleRate / 50)
                 {
-                    beeps.Add(i / 2 / (double)TestVideo.SampleRate);
+                    beeps.Add(i / 2.0 / TestVideo.SampleRate);
                 }
                 quiet = 0;
             }

@@ -16,8 +16,8 @@ public sealed class ReelFixture : IAsyncLifetime
 
     private readonly string dir = Directory.CreateTempSubdirectory("film-room-video-").FullName;
 
-    public string Game => Path.Combine(dir, "game.mp4");
-    public string Reel => Path.Combine(dir, "reel.mp4");
+    public string Game => Path.Join(dir, "game.mp4");
+    public string Reel => Path.Join(dir, "reel.mp4");
     public IReadOnlyList<Shown> GameFrames { get; private set; } = [];
     public IReadOnlyList<Shown> ReelFrames { get; private set; } = [];
     public IReadOnlyList<double> ReelBeeps { get; private set; } = [];
