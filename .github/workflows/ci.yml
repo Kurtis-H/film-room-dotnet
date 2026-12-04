@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build, unit and API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore FilmRoom.slnx
+      - name: Formatting
+        run: dotnet format whitespace FilmRoom.slnx --verify-no-changes
+      - name: Build (warnings are errors)
+        run: dotnet build FilmRoom.slnx --no-restore -c Release
+      - name: Unit and API tests (the API tests run Postgres in Docker)
+        run: dotnet test FilmRoom.slnx --no-build -c Release --logger trx --logger "console;verbosity=normal" --results-directory results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results
+          path: results/
+
+  planted-bugs:
+    name: Every planted bug is caught by its own tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet build FilmRoom.slnx -c Release
+      # shell: bash turns on pipefail, so the script's exit code survives the tee.
+      - name: Prove the planted bugs are caught
+        shell: bash
+        run: python3 scripts/prove_bugs.py | tee -a "$GITHUB_STEP_SUMMARY"
