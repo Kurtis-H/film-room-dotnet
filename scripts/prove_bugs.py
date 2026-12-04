@@ -47,8 +47,8 @@ def run(bug: str | None) -> tuple[set[str], int]:
     shutil.rmtree(results, ignore_errors=True)
     env = {**os.environ, "APP_BUGS": bug or ""}
     subprocess.run(
-        ["dotnet", "test", "FilmRoom.slnx", "--no-build", "-c", "Release",
-         "--logger", "trx", "--results-directory", str(results)],
+        ["dotnet", "test", "--solution", "FilmRoom.slnx", "--no-build", "-c", "Release",
+         "--report-xunit-trx", "--results-directory", str(results.resolve())],
         env=env, stdout=subprocess.DEVNULL, check=False,
     )
     return failed_tests(results)

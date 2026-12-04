@@ -28,7 +28,7 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build FilmRoom.slnx --no-restore -c Release
       - name: Unit and API tests (the API tests run Postgres in Docker)
-        run: dotnet test FilmRoom.slnx --no-build -c Release --logger trx --logger "console;verbosity=normal" --results-directory results
+        run: dotnet test --solution FilmRoom.slnx --no-build -c Release --report-xunit-trx --results-directory "$PWD/results"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -89,7 +89,7 @@ jobs:
       - name: Install Chromium for Playwright
         run: pwsh tests/FilmRoom.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Playwright tests
-        run: dotnet test tests/FilmRoom.E2ETests -c Release --no-build --logger "console;verbosity=normal"
+        run: dotnet test --project tests/FilmRoom.E2ETests -c Release --no-build
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: k6 smoke (10 users for 30 s; fails on errors or slow answers)
         run: k6 run --quiet load/smoke.js
