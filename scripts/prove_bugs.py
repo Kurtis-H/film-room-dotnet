@@ -46,25 +46,39 @@ def failed_tests(results: Path) -> tuple[set[str], int]:
     return failed, total
 
 
+# Each test project reports into its own folder: TRX files are named by the
+# second they're written, so projects sharing one folder overwrite each other.
+PROJECTS = sorted(Path("tests").glob("*/*.csproj"))
+PROJECTS = [p for p in PROJECTS if p.parent.name != "FilmRoom.E2ETests"]  # needs a live server
+
+
 def run(bug: str | None) -> tuple[set[str], int]:
     results = Path("results") / (bug or "clean")
     shutil.rmtree(results, ignore_errors=True)
     env = {**os.environ, "APP_BUGS": bug or ""}
-    subprocess.run(
-        ["dotnet", "test", "--solution", "FilmRoom.slnx", "--no-build", "-c", "Release",
-         "--report-xunit-trx", "--results-directory", str(results.resolve())],
-        env=env, stdout=subprocess.DEVNULL, check=False,
-    )
+    running = [
+        subprocess.Popen(
+            ["dotnet", "test", "--project", str(project), "--no-build", "-c", "Release",
+             "--report-xunit-trx", "--results-directory", str((results / project.stem).resolve())],
+            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        for project in PROJECTS
+    ]
+    for process in running:
+        process.wait()
     return failed_tests(results)
 
 
 def main() -> int:
     ok = True
+    clean_total = None
     for bug in [None, *EXPECTED]:
         failed, total = run(bug)
         expected = EXPECTED.get(bug, set()) if bug else set()
-        if total == 0:
-            print(f"BROKEN   {bug or 'clean run'}: no test results found")
+        clean_total = total if clean_total is None else clean_total
+        if total == 0 or total != clean_total:
+            # Results went missing: what failed can't be known, so nothing is proven.
+            print(f"BROKEN   {bug or 'clean run'}: {total} test results, but the clean run had {clean_total}")
             ok = False
         elif failed == expected:
             print(f"caught   {bug}: exactly {sorted(failed)} of {total} tests failed" if bug else f"clean    all {total} tests pass")
