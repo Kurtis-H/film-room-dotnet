@@ -19,6 +19,8 @@ public static class Endpoints
         admin.MapPost("/teams", CreateTeam);
         admin.MapPost("/teams/{teamId:int}/members", AddMember);
 
+        app.MapGet("/me", (HttpContext http, FilmStore store) =>
+            AsMember(http, store, me => Task.FromResult(Results.Ok(new { me.MemberId, me.TeamId, me.Role }))));
         app.MapPost("/games", CreateGame);
         app.MapGet("/games", ListGames);
         app.MapGet("/games/{gameId:int}", GetGame);

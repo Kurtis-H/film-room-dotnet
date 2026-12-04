@@ -22,7 +22,9 @@ jobs:
           dotnet-version: "10.0.x"
       - run: dotnet restore FilmRoom.slnx
       - name: Formatting
-        run: dotnet format whitespace FilmRoom.slnx --verify-no-changes
+        run: |
+          dotnet format whitespace FilmRoom.slnx --verify-no-changes
+          dotnet format whitespace tests/FilmRoom.E2ETests/FilmRoom.E2ETests.csproj --verify-no-changes
       - name: Build (warnings are errors)
         run: dotnet build FilmRoom.slnx --no-restore -c Release
       - name: Unit and API tests (the API tests run Postgres in Docker)
@@ -49,3 +51,50 @@ jobs:
       - name: Prove the planted bugs are caught
         shell: bash
         run: python3 scripts/prove_bugs.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    name: Playwright UI and API tests against the running service
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      ConnectionStrings__FilmRoom: Host=localhost;Username=postgres;Password=postgres;Database=postgres
+      FILMROOM_ADMIN_KEY: e2e-admin-key
+      FILMROOM_BASE_URL: http://localhost:5080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build the service and the tests
+        run: |
+          dotnet build src/FilmRoom.Api -c Release
+          dotnet build tests/FilmRoom.E2ETests -c Release
+      - name: Start the service, as it would run in production
+        run: |
+          dotnet run --project src/FilmRoom.Api -c Release --no-build --urls "$FILMROOM_BASE_URL" > service.log 2>&1 &
+          for _ in $(seq 60); do curl -fsS "$FILMROOM_BASE_URL/health" && exit 0; sleep 1; done
+          cat service.log; exit 1
+      - name: Install Chromium for Playwright
+        run: pwsh tests/FilmRoom.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+      - name: Playwright tests
+        run: dotnet test tests/FilmRoom.E2ETests -c Release --no-build --logger "console;verbosity=normal"
+      - name: Keep traces of failed tests and the service log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: |
+            tests/FilmRoom.E2ETests/bin/Release/net10.0/traces/
+            service.log

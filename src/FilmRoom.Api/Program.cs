@@ -22,6 +22,18 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler();
 }
 app.UseStatusCodePages();
+
+// The page loads only its own script and styles, and the API is never framed.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+    headers.XContentTypeOptions = "nosniff";
+    headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
+app.UseDefaultFiles();
+app.UseStaticFiles();
 await app.Services.GetRequiredService<FilmStore>().EnsureSchemaAsync();
 Endpoints.Map(app);
 
