@@ -82,6 +82,18 @@ public class FilmApiTests(FilmRoomFixture film)
     }
 
     [Fact]
+    public async Task A_game_video_must_be_served_here()
+    {
+        var team = await film.NewTeamAsync();
+        var outside = await team.Coach.PostAsJsonAsync("/games", new { opponent = "Eagles", playedOn = "2026-11-21", durationMs = 60_000, videoUrl = "https://elsewhere.example/game.webm" }, TestContext.Current.CancellationToken);
+        outside.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await outside.DetailAsync()).ShouldBe("A game video is a file under /media/, such as /media/game-12.webm.");
+
+        var ours = await (await team.Coach.PostAsJsonAsync("/games", new { opponent = "Eagles", playedOn = "2026-11-21", durationMs = 60_000, videoUrl = "/media/game-12.webm" }, TestContext.Current.CancellationToken)).ReadAsync<GameOut>();
+        ours.VideoUrl.ShouldBe("/media/game-12.webm");
+    }
+
+    [Fact]
     public async Task A_clip_reports_its_frames()
     {
         var team = await film.NewTeamAsync();

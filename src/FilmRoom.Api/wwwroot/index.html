@@ -69,6 +69,15 @@
 
       <section id="clip" class="panel" aria-labelledby="clip-title-view" hidden>
         <h2 id="clip-title-view"></h2>
+        <div id="player-box" class="player" hidden>
+          <video id="player" muted playsinline preload="auto"></video>
+          <div class="row">
+            <button id="prev-frame" type="button" class="quiet">Previous frame</button>
+            <button id="play-clip" type="button">Play clip</button>
+            <button id="next-frame" type="button" class="quiet">Next frame</button>
+            <output id="frame-readout" for="player" aria-live="polite"></output>
+          </div>
+        </div>
         <dl id="clip-facts" class="facts"></dl>
         <p id="clip-error-view" class="error" role="alert"></p>
         <a href="#/" class="back">All games</a>

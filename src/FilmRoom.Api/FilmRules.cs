@@ -102,4 +102,8 @@ public static class FilmRules
     }
 
     public static int TotalMs(IEnumerable<(int StartMs, int EndMs)> clips) => clips.Sum(c => c.EndMs - c.StartMs);
+
+    /// <summary>A video file under /media/: lower-case letters, digits and hyphens, then .webm or .mp4.</summary>
+    public static bool IsMediaPath(string path) =>
+        System.Text.RegularExpressions.Regex.IsMatch(path, "^/media/[a-z0-9][a-z0-9-]{0,99}\\.(webm|mp4)\\z");
 }

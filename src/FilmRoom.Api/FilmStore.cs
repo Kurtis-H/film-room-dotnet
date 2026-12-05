@@ -32,6 +32,7 @@ public sealed class FilmStore(NpgsqlDataSource db)
             duration_ms int NOT NULL,
             fps_num int NOT NULL,
             fps_den int NOT NULL);
+        ALTER TABLE games ADD COLUMN IF NOT EXISTS video_url text;
         CREATE TABLE IF NOT EXISTS clips (
             id serial PRIMARY KEY,
             game_id int NOT NULL REFERENCES games (id),
@@ -117,19 +118,19 @@ public sealed class FilmStore(NpgsqlDataSource db)
 
     private const string GameColumns = """
         id AS "Id", opponent AS "Opponent", played_on::text AS "PlayedOn", duration_ms AS "DurationMs",
-        fps_num AS "FpsNumerator", fps_den AS "FpsDenominator"
+        fps_num AS "FpsNumerator", fps_den AS "FpsDenominator", video_url AS "VideoUrl"
         """;
 
-    public async Task<GameOut> CreateGameAsync(int teamId, string opponent, DateOnly playedOn, int durationMs, int fpsNum, int fpsDen)
+    public async Task<GameOut> CreateGameAsync(int teamId, string opponent, DateOnly playedOn, int durationMs, int fpsNum, int fpsDen, string? videoUrl)
     {
         await using var conn = await db.OpenConnectionAsync();
         return await conn.QuerySingleAsync<GameOut>(
             $"""
-            INSERT INTO games (team_id, opponent, played_on, duration_ms, fps_num, fps_den)
-            VALUES (@TeamId, @Opponent, CAST(@PlayedOn AS date), @DurationMs, @FpsNum, @FpsDen)
+            INSERT INTO games (team_id, opponent, played_on, duration_ms, fps_num, fps_den, video_url)
+            VALUES (@TeamId, @Opponent, CAST(@PlayedOn AS date), @DurationMs, @FpsNum, @FpsDen, @VideoUrl)
             RETURNING {GameColumns}
             """,
-            new { TeamId = teamId, Opponent = opponent, PlayedOn = playedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), DurationMs = durationMs, FpsNum = fpsNum, FpsDen = fpsDen });
+            new { TeamId = teamId, Opponent = opponent, PlayedOn = playedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), DurationMs = durationMs, FpsNum = fpsNum, FpsDen = fpsDen, VideoUrl = videoUrl });
     }
 
     public async Task<IReadOnlyList<GameOut>> ListGamesAsync(int teamId)

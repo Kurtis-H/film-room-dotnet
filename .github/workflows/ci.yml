@@ -85,6 +85,10 @@ jobs:
         run: |
           dotnet build src/FilmRoom.Api -c Release
           dotnet build tests/FilmRoom.E2ETests -c Release
+      - name: Make the numbered test video the player tests read
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          scripts/make_player_video.sh
       - name: Start the service, as it would run in production
         run: |
           dotnet run --project src/FilmRoom.Api -c Release --no-build --urls "$FILMROOM_BASE_URL" > service.log 2>&1 &
