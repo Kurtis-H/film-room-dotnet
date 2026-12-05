@@ -1,4 +1,6 @@
+using System.Text.Json.Nodes;
 using PactNet;
+using PactNet.Exceptions;
 using PactNet.Infrastructure.Outputters;
 using PactNet.Verifier;
 
@@ -24,12 +26,40 @@ public class ConsumerContractTests
         return dir?.FullName ?? throw new InvalidOperationException("Couldn't find the repository root (FilmRoom.slnx).");
     }
 
+    private static FileInfo Contract() => new(Path.Join(RepoRoot(), "pacts", "booking-rn-film-room-dotnet.json"));
+
     [Fact]
     public void The_service_honors_booking_rns_contract()
     {
-        var pact = new FileInfo(Path.Join(RepoRoot(), "pacts", "booking-rn-film-room-dotnet.json"));
+        var pact = Contract();
         Assert.True(pact.Exists, $"No contract at {pact.FullName}");
+        Verify(pact);
+    }
 
+    [Fact]
+    public void A_contract_the_service_doesnt_meet_fails()
+    {
+        // Proof the verification can fail: the same contract, but the app also reads a
+        // "venue" on each game, which the API has never sent.
+        var pact = JsonNode.Parse(File.ReadAllText(Contract().FullName))!;
+        var games = pact["interactions"]!.AsArray()
+            .Single(i => (string?)i!["description"] == "a request for the team's games")!;
+        games["response"]!["body"]!["content"]![0]!["venue"] = "Arena";
+        var broken = new FileInfo(Path.Join(Path.GetTempPath(), $"broken-contract-{Guid.NewGuid():N}.json"));
+        File.WriteAllText(broken.FullName, pact.ToJsonString());
+
+        try
+        {
+            Assert.Throws<PactFailureException>(() => Verify(broken));
+        }
+        finally
+        {
+            broken.Delete();
+        }
+    }
+
+    private static void Verify(FileInfo pact)
+    {
         using var verifier = new PactVerifier("film-room-dotnet", new PactVerifierConfig
         {
             Outputters = [new XunitOutput()],
