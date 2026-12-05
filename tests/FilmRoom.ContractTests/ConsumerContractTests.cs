@@ -50,7 +50,7 @@ public class ConsumerContractTests
 
         try
         {
-            Assert.Throws<PactFailureException>(() => Verify(broken));
+            Assert.Throws<PactVerificationFailedException>(() => Verify(broken));
         }
         finally
         {
