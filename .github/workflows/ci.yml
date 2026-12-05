@@ -27,6 +27,7 @@ jobs:
         run: |
           dotnet format whitespace FilmRoom.slnx --verify-no-changes
           dotnet format whitespace tests/FilmRoom.E2ETests/FilmRoom.E2ETests.csproj --verify-no-changes
+          dotnet format whitespace tests/FilmRoom.ContractTests/FilmRoom.ContractTests.csproj --verify-no-changes
       - name: Build (warnings are errors)
         run: dotnet build FilmRoom.slnx --no-restore -c Release
       - name: Unit and API tests (the API tests run Postgres in Docker)
@@ -57,7 +58,7 @@ jobs:
         run: python3 scripts/prove_bugs.py | tee -a "$GITHUB_STEP_SUMMARY"
 
   e2e:
-    name: Playwright and k6 against the running service
+    name: Playwright, Pact and k6 against the running service
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -74,6 +75,8 @@ jobs:
       ConnectionStrings__FilmRoom: Host=localhost;Username=postgres;Password=postgres;Database=postgres
       FILMROOM_ADMIN_KEY: e2e-admin-key
       FILMROOM_BASE_URL: http://localhost:5080
+      # Only this test service: lets the Pact verifier set up the data each contract assumes.
+      FILMROOM_PACT_PROVIDER_STATES: "on"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,6 +88,7 @@ jobs:
         run: |
           dotnet build src/FilmRoom.Api -c Release
           dotnet build tests/FilmRoom.E2ETests -c Release
+          dotnet build tests/FilmRoom.ContractTests -c Release
       - name: Make the numbered test video the player tests read
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
@@ -98,6 +102,8 @@ jobs:
         run: pwsh tests/FilmRoom.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Playwright tests
         run: dotnet test --project tests/FilmRoom.E2ETests -c Release --no-build
+      - name: Pact - the service honors booking-rn's contract
+        run: dotnet test --project tests/FilmRoom.ContractTests -c Release --no-build
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: k6 smoke (10 users for 30 s; fails on errors or slow answers)
         run: k6 run --quiet load/smoke.js

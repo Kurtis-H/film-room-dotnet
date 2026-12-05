@@ -40,6 +40,14 @@ public class FilmApiTests(FilmRoomFixture film)
     }
 
     [Fact]
+    public async Task Contract_test_setup_doesnt_exist_unless_switched_on()
+    {
+        // It makes members with a known key, so a normal run must not have it at all.
+        var response = await film.Client().PostAsJsonAsync("/pact/provider-states", new { state = "anything", action = "setup" }, TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Admin_needs_the_admin_key()
     {
         var wrong = film.Client();

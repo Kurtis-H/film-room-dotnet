@@ -101,9 +101,12 @@ public sealed class FilmStore(NpgsqlDataSource db)
     }
 
     /// <summary>Adds a member and returns their new API key; only its hash is stored.</summary>
-    public async Task<MemberOut?> AddMemberAsync(int teamId, string name, string role)
+    public Task<MemberOut?> AddMemberAsync(int teamId, string name, string role) =>
+        AddMemberWithKeyAsync(teamId, name, role, Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)));
+
+    /// <summary>A member with a key chosen by the caller: for contract tests, whose requests carry a fixed key.</summary>
+    public async Task<MemberOut?> AddMemberWithKeyAsync(int teamId, string name, string role, string key)
     {
-        var key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
         await using var conn = await db.OpenConnectionAsync();
         var teamExists = await conn.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM teams WHERE id = @TeamId)", new { TeamId = teamId });
         if (!teamExists)
