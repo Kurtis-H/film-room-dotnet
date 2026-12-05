@@ -1,0 +1,8 @@
+{
+  "title": "Playlist total looks wrong",
+  "severity": "major",
+  "steps": ["Coach makes a playlist of a 2 s clip and a 1 s clip"],
+  "expected": "Total 3 s",
+  "actual": "I think it was longer",
+  "repro": "playlist_total.py"
+}

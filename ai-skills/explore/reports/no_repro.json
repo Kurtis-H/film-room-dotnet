@@ -1,0 +1,7 @@
+{
+  "title": "Something is off with frames",
+  "severity": "major",
+  "steps": ["Open a clip"],
+  "expected": "Right frames",
+  "actual": "Wrong frames"
+}

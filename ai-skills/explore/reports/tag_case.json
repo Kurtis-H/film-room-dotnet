@@ -1,0 +1,8 @@
+{
+  "title": "The same tag in different case is stored twice",
+  "severity": "minor",
+  "steps": ["Coach tags a clip \"Press\" and \"press\""],
+  "expected": "One tag, \"press\"",
+  "actual": "Two tags, \"Press\" and \"press\", so a search for one misses the other",
+  "repro": "tag_case.py"
+}

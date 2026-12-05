@@ -1,0 +1,8 @@
+{
+  "title": "A 6-minute clip is refused",
+  "severity": "minor",
+  "steps": ["Coach makes a clip from 0:00 to 6:00"],
+  "expected": "The clip is saved",
+  "actual": "400: \"A clip can be at most 5 minutes long.\"",
+  "repro": "long_clip.py"
+}
