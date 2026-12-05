@@ -7,3 +7,6 @@ TestResults/
 *.user
 results/
 src/FilmRoom.Api/wwwroot/media/
+__pycache__/
+.pytest_cache/
+evals/report.json
