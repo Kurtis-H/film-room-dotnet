@@ -26,6 +26,7 @@ Stack: ASP.NET Core minimal API, Postgres through Npgsql and Dapper in plain SQL
 | API | `WebApplicationFactory`, Testcontainers | The real HTTP pipeline against a real Postgres in Docker. Each test makes its own team through the admin API, so tests never share data. |
 | Video | ffmpeg, a numbered test video | Highlight reels are frame-exact: each clip is exactly the frames the API reports, with no black frames at the joins, and every sound lands on its own frame (below). |
 | AI tagging eval | Python, stdlib only | An automatic play tagger is scored per tag (precision, recall, F1, start error) against frozen labels, and CI fails if any tag regresses. See [evals/](evals/README.md). |
+| AI testing skills | Claude skills, Python Playwright | Agent skills for exploratory testing, trace triage and test review, each backed by a tool CI proves: bug reports only score if their repro fails on the bug and passes on the fix. See [ai-skills/](ai-skills/README.md). |
 | UI and API, deployed | Playwright for .NET | The service started as in production, driven through its page by role and label, and over HTTP. A failing test leaves a trace. |
 | Smoke load | k6 | 8 athletes and 2 coaches for 30 s: no errors, reads under 200 ms and writes under 400 ms at p95, and the answers still right. |
 | Planted bugs | `scripts/prove_bugs.py` | That the tests catch what they claim to catch (below). |
@@ -103,6 +104,7 @@ tests/FilmRoom.VideoTests/ highlight reels, checked frame by frame and beep by b
 tests/FilmRoom.E2ETests/   Playwright against the running service
 load/smoke.js              k6 smoke test
 evals/                     play-tagging eval harness and its regression gate
+ai-skills/                 tools behind the agent skills in .claude/skills/
 scripts/prove_bugs.py      the planted-bug gate
 ```
 

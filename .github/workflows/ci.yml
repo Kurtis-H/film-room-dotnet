@@ -134,3 +134,76 @@ jobs:
         run: python run_eval.py --report report.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every planted tagger regression trips the gate
         run: python prove_regressions.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+  ai-skills:
+    name: AI testing skills (scored bug reports, trace triage, test review)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      ConnectionStrings__FilmRoom: Host=localhost;Username=postgres;Password=postgres;Database=postgres
+      FILMROOM_ADMIN_KEY: e2e-admin-key
+      FIXED_URL: http://localhost:5080
+      BUGGY_URL: http://localhost:5081
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build the service and the Playwright tests
+        run: |
+          dotnet build src/FilmRoom.Api -c Release
+          dotnet build tests/FilmRoom.E2ETests -c Release
+      - name: Start a fixed build and a buggy build (one after the other, so they don't race to make the schema)
+        run: |
+          up() { for _ in $(seq 60); do curl -fsS "$1/health" >/dev/null && return 0; sleep 1; done; cat service-*.log; return 1; }
+          dotnet run --project src/FilmRoom.Api -c Release --no-build --urls "$FIXED_URL" > service-fixed.log 2>&1 &
+          up "$FIXED_URL"
+          APP_BUGS=clip-end-before-start,frame-count-off-by-one,cross-team-film,playlist-duplicates,tag-case,athlete-can-edit \
+            dotnet run --project src/FilmRoom.Api -c Release --no-build --urls "$BUGGY_URL" > service-buggy.log 2>&1 &
+          up "$BUGGY_URL"
+      - name: Install Python Playwright and Chromium
+        working-directory: ai-skills
+        run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Tool tests
+        working-directory: ai-skills
+        run: python -m pytest -q
+      - name: Test review linter finds every planted problem, and none in the real suite
+        working-directory: ai-skills
+        run: |
+          python test_review/lint.py --check-markers test_review/examples
+          python test_review/lint.py ../tests/FilmRoom.E2ETests
+      - name: Score the sample bug reports against both builds
+        working-directory: ai-skills
+        run: python -m explore.score_reports explore/reports --expect explore/reports/expected.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Triage a real trace from a test that fails on the buggy build
+        run: |
+          pwsh tests/FilmRoom.E2ETests/bin/Release/net10.0/playwright.ps1 install chromium
+          if FILMROOM_BASE_URL="$BUGGY_URL" dotnet test --project tests/FilmRoom.E2ETests -c Release --no-build \
+               --filter-method "*A_link_to_another_teams_clip_shows_not_found" > failing-test.log 2>&1; then
+            echo "The test passed on the buggy build, so there's no failure to triage."; exit 1
+          fi
+          trace=$(find tests/FilmRoom.E2ETests -path '*traces/*.zip' | head -1)
+          test -n "$trace" || { echo "No trace was saved."; cat failing-test.log; exit 1; }
+          python ai-skills/trace_triage/summarize.py "$trace" | tee summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -F "**Expected:** 'No clip with that id.'" summary.md
+          grep -E 'GET /clips/[0-9]+` -> 200' summary.md

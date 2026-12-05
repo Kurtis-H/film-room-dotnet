@@ -1,0 +1,9 @@
+{
+  "athlete_makes_clip": "reproducible",
+  "cross_team_clip": "reproducible",
+  "long_clip": "not a bug",
+  "no_repro": "incomplete",
+  "playlist_total": "not reproducible",
+  "tag_case": "reproducible",
+  "wrong_label": "broken repro"
+}

@@ -1,0 +1,8 @@
+{
+  "title": "An athlete can make clips through the API",
+  "severity": "major",
+  "steps": ["An athlete posts a clip to /games/<id>/clips with their key"],
+  "expected": "403: only coaches make clips",
+  "actual": "201, and the clip appears in the team's film",
+  "repro": "athlete_makes_clip.py"
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Clip form doesn't show the reason for a backwards clip",
+  "severity": "minor",
+  "steps": ["Coach enters start 20, end 10 and saves"],
+  "expected": "\"A clip must end after it starts.\"",
+  "actual": "No message",
+  "repro": "wrong_label.py"
+}

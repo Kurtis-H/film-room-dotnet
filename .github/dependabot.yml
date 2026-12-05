@@ -9,6 +9,10 @@ updates:
     directory: "/evals"
     schedule:
       interval: weekly
+  - package-ecosystem: pip
+    directory: "/ai-skills"
+    schedule:
+      interval: weekly
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

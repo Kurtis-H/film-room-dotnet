@@ -1,0 +1,8 @@
+{
+  "title": "Another team's clip opens from a direct link",
+  "severity": "critical",
+  "steps": ["Team A's coach makes a clip", "Team B's coach signs in", "Team B opens /#/clips/<A's clip id>"],
+  "expected": "Clip not found: \"No clip with that id.\"",
+  "actual": "Team A's clip, with its title, frames and tags",
+  "repro": "cross_team_clip.py"
+}
