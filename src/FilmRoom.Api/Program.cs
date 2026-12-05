@@ -36,6 +36,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 await app.Services.GetRequiredService<FilmStore>().EnsureSchemaAsync();
 Endpoints.Map(app);
+PactProviderStates.MapIfEnabled(app);
 
 app.Run();
 
