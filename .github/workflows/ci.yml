@@ -109,3 +109,28 @@ jobs:
           path: |
             tests/FilmRoom.E2ETests/bin/Release/net10.0/traces/
             service.log
+
+  tagging-eval:
+    name: Play-tagging eval and its regression gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: evals
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - name: Metric math
+        run: python -m pytest -q
+      - name: The frozen eval set regenerates exactly from its seed
+        run: python -m tagging.generate && git diff --exit-code -- data/
+      - name: Score the baseline tagger and gate it
+        run: python run_eval.py --report report.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Every planted tagger regression trips the gate
+        run: python prove_regressions.py | tee -a "$GITHUB_STEP_SUMMARY"
