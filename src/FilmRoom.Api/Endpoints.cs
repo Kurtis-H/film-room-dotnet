@@ -110,7 +110,12 @@ public static class Endpoints
             {
                 return Bad(problem);
             }
-            var game = await store.CreateGameAsync(caller.TeamId, opponent, playedOn, duration, fpsNum, fpsDen);
+            // Only a file this service serves: a link elsewhere would let a game page load anyone's media.
+            if (body.VideoUrl is { } url && !FilmRules.IsMediaPath(url))
+            {
+                return Bad("A game video is a file under /media/, such as /media/game-12.webm.");
+            }
+            var game = await store.CreateGameAsync(caller.TeamId, opponent, playedOn, duration, fpsNum, fpsDen, body.VideoUrl);
             return Results.Created($"/games/{game.Id}", game);
         });
 

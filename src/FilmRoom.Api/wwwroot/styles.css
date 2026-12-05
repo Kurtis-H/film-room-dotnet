@@ -58,6 +58,9 @@ th { font-size: .85rem; color: var(--muted); font-weight: 600; }
 .timeline a { position: absolute; top: 4px; bottom: 4px; min-width: 4px; background: var(--field); border-radius: 2px; }
 .timeline a:hover, .timeline a:focus-visible { background: var(--ink); }
 
+.player video { display: block; width: 100%; max-width: 40rem; aspect-ratio: 16 / 9; background: var(--ink); border-radius: 4px; }
+.player .row button { margin: 0; }
+.player output { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.5rem; font-variant-numeric: tabular-nums; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
