@@ -44,7 +44,8 @@ def _expected(params: dict) -> list[str]:
             values.append(item["string"])
         elif "regexSource" in item:
             values.append(f"/{item['regexSource']}/")
-    if "expectedNumber" in params:
+    # .NET sends expectedNumber (0) with every assertion; it only means something for counts.
+    if "expectedNumber" in params and params.get("expression") == "to.have.count":
         values.append(str(params["expectedNumber"]))
     return values
 

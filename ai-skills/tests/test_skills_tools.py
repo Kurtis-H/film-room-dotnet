@@ -25,6 +25,13 @@ def test_a_report_is_judged_by_both_builds_every_time(fixed, buggy, verdict):
     assert classify(fixed, buggy) == verdict
 
 
+def test_a_count_shows_its_number_and_text_assertions_ignore_it():
+    from trace_triage.summarize import _expected
+
+    assert _expected({"expression": "to.have.count", "expectedNumber": 2}) == ["2"]
+    assert _expected({"expression": "to.have.text", "expectedNumber": 0, "expectedText": [{"string": "Saved"}]}) == ["Saved"]
+
+
 def test_the_summary_shows_what_was_expected_and_what_was_there():
     summary = summarize(HERE / "trace_triage" / "fixtures" / "expect-failed.zip")
     assert "- **Step:** Expect \"to_have_text\"" in summary
