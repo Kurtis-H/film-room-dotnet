@@ -55,10 +55,10 @@ public sealed class FilmRoomServer : IAsyncLifetime
 
 public sealed record Team(int Id, string CoachKey, string AthleteKey, IAPIRequestContext Coach, IAPIRequestContext Athlete)
 {
-    public async Task<int> AddGameAsync(string opponent = "Eagles", int durationMs = 90 * 60 * 1000) =>
+    public async Task<int> AddGameAsync(string opponent = "Eagles", int durationMs = 90 * 60 * 1000, string? videoUrl = null) =>
         (await FilmRoomServer.Json(await Coach.PostAsync("/games", new()
         {
-            DataObject = new { opponent, playedOn = "2026-11-21", durationMs, fpsNumerator = 30000, fpsDenominator = 1001 },
+            DataObject = new { opponent, playedOn = "2026-11-21", durationMs, fpsNumerator = 30000, fpsDenominator = 1001, videoUrl },
         }))).GetProperty("id").GetInt32();
 
     public async Task<int> AddClipAsync(int gameId, string title, int startMs, int endMs, params string[] tags) =>

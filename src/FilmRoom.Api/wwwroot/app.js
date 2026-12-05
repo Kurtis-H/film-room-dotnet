@@ -110,11 +110,83 @@ async function showGame(gameId, tag = "") {
   $("no-clips").hidden = clips.length > 0;
 }
 
+// The player works in frames. A frame is shown from its start time until the
+// next frame's; seeking to the middle of it (not its start) lands on it even
+// when the container has rounded its timestamps to the millisecond.
+const player = { clip: null, game: null, frame: null };
+
+function frameMiddle(frame) {
+  return ((frame + 0.5) * player.game.fpsDenominator) / player.game.fpsNumerator;
+}
+
+function frameStart(frame) {
+  return (frame * player.game.fpsDenominator) / player.game.fpsNumerator;
+}
+
+function seekToFrame(frame) {
+  const video = $("player");
+  const first = player.clip.startFrame;
+  const last = player.clip.endFrame - 1;
+  const target = Math.min(Math.max(frame, first), last);
+  return new Promise((resolve) => {
+    video.addEventListener("seeked", () => {
+      player.frame = target;
+      $("frame-readout").textContent = `Frame ${target}`;
+      resolve();
+    }, { once: true });
+    video.currentTime = frameMiddle(target);
+  });
+}
+
+async function loadPlayer(clip) {
+  player.clip = clip;
+  player.game = games.find((g) => g.id === clip.gameId) ?? null;
+  const box = $("player-box");
+  if (!player.game?.videoUrl) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const video = $("player");
+  $("frame-readout").textContent = "";
+  if (video.getAttribute("src") !== player.game.videoUrl) {
+    const loaded = new Promise((resolve) => video.addEventListener("loadedmetadata", resolve, { once: true }));
+    video.src = player.game.videoUrl;
+    await loaded;
+  }
+  await seekToFrame(clip.startFrame);
+}
+
+// Plays from the first frame and stops on the last. Pausing is late by a frame
+// or two in any browser, so it watches each frame as it's shown and, once the
+// last one is due, pauses and snaps back to it exactly.
+async function playClip() {
+  const video = $("player");
+  const last = player.clip.endFrame - 1;
+  await seekToFrame(player.clip.startFrame);
+  $("frame-readout").textContent = "Playing";
+  const done = new Promise((resolve) => {
+    const watch = (_now, shown) => {
+      if (shown.mediaTime >= frameStart(last) - 0.001 || video.ended) {
+        video.pause();
+        resolve();
+      } else {
+        video.requestVideoFrameCallback(watch);
+      }
+    };
+    video.requestVideoFrameCallback(watch);
+  });
+  await video.play();
+  await done;
+  await seekToFrame(last);
+}
+
 async function showClip(clipId) {
   $("game").hidden = true;
   $("clip").hidden = false;
   const result = await api(`/clips/${clipId}`);
   if (!result.ok) {
+    $("player-box").hidden = true;
     $("clip-title-view").textContent = "Clip not found";
     $("clip-facts").replaceChildren();
     $("clip-error-view").textContent = problem(result);
@@ -130,6 +202,7 @@ async function showClip(clipId) {
     ...fact("Frames", `${c.startFrame} to ${c.endFrame} (${c.frameCount})`),
     ...fact("Tags", c.tags.join(", ") || "None"),
   );
+  await loadPlayer(c);
 }
 
 async function route() {
@@ -181,6 +254,10 @@ $("clip-form").addEventListener("submit", async (event) => {
   await showGame(currentGame.id);
   $("status").textContent = `Saved clip "${result.body.title}".`;
 });
+
+$("play-clip").addEventListener("click", () => playClip());
+$("next-frame").addEventListener("click", () => seekToFrame(player.frame + 1));
+$("prev-frame").addEventListener("click", () => seekToFrame(player.frame - 1));
 
 window.addEventListener("hashchange", () => { if (me) route(); });
 

@@ -135,4 +135,22 @@ public class FilmRulesTests
     [Fact]
     public void Bug_names_are_kebab_case() =>
         Bugs.Kebab(Bug.ClipEndBeforeStart).ShouldBe("clip-end-before-start");
+
+    [Theory]
+    [InlineData("/media/game-12.webm")]
+    [InlineData("/media/2026-11-21-eagles.mp4")]
+    public void A_game_video_is_a_file_this_service_serves(string path) =>
+        FilmRules.IsMediaPath(path).ShouldBeTrue();
+
+    [Theory]
+    [InlineData("https://elsewhere.example/game.webm")]
+    [InlineData("//elsewhere.example/game.webm")]
+    [InlineData("/media/../appsettings.json")]
+    [InlineData("/media/sub/game.webm")]
+    [InlineData("/media/Game.webm")]
+    [InlineData("/media/game.mov")]
+    [InlineData("/media/game.webm\n")]
+    [InlineData("/media/.webm")]
+    public void A_game_video_cant_point_anywhere_else(string path) =>
+        FilmRules.IsMediaPath(path).ShouldBeFalse();
 }

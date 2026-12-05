@@ -19,6 +19,12 @@ public enum Bug
     TagCase,
     /// <summary>An athlete can make clips, which only coaches may do.</summary>
     AthleteCanEdit,
+    /// <summary>A reel clip runs one frame past its end (an inclusive end, in video and audio alike).</summary>
+    ReelEndFrameInclusive,
+    /// <summary>A reel cuts audio on a 30 fps clock while video runs at 29.97, so sound drifts from picture.</summary>
+    ReelAudioAtThirtyFps,
+    /// <summary>A reel pads each clip with black frames (and matching silence) as a "transition".</summary>
+    ReelBlackGap,
 }
 
 public sealed class Bugs
