@@ -1,0 +1,63 @@
+name: Mutation testing
+
+# Would the tests notice a broken line? Stryker.NET mutates the film room's
+# rules and reel logic one small edit at a time and runs the unit and video
+# tests against each change (docs/mutation-testing.md). Weekly, on demand, and
+# on pull requests that touch that code or its tests.
+on:
+  schedule:
+    - cron: "29 7 * * 4"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/FilmRoom.Api/FilmRules.cs
+      - src/FilmRoom.Api/Reels/**
+      - tests/FilmRoom.UnitTests/**
+      - tests/FilmRoom.VideoTests/**
+      - stryker-config.json
+      - .config/dotnet-tools.json
+      - .github/workflows/mutation.yml
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    name: Mutation score stays above the floor
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install ffmpeg (the video tests cut and read real video)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - name: Install Stryker.NET
+        run: dotnet tool restore
+      - name: Run Stryker.NET (fails below the break threshold in stryker-config.json)
+        # From a test project's folder: at the repo root Stryker sees
+        # FilmRoom.slnx and runs in solution mode, which would also run the
+        # API, contract and browser tests against every mutant.
+        working-directory: tests/FilmRoom.UnitTests
+        run: dotnet stryker --config-file ../../stryker-config.json
+      - name: List the mutants the tests let through
+        # The report artifact is the full picture; this puts the survivors in
+        # the log, where they can be read without downloading anything.
+        if: always()
+        working-directory: tests/FilmRoom.UnitTests
+        run: |
+          report=$(ls -t StrykerOutput/*/reports/mutation-report.json 2>/dev/null | head -1)
+          [ -n "$report" ] || { echo "No report"; exit 0; }
+          echo "Mutants by status:"
+          jq -r '[.files[].mutants[].status] | group_by(.) | map("  \(.[0]): \(length)") | .[]' "$report"
+          jq -r '.files | to_entries[] | .key as $f | .value.mutants[]
+            | select(.status | ascii_downcase | test("^(survived|nocoverage)$"))
+            | "\(.status)\t\($f | split("/") | .[-1]):\(.location.start.line)\t\(.mutatorName)\t\(.replacement // "" | gsub("\n"; " ") | .[0:80])"' "$report"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-report
+          path: tests/FilmRoom.UnitTests/StrykerOutput/
