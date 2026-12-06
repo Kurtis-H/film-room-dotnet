@@ -5,6 +5,7 @@
       "./FilmRoom.UnitTests.csproj",
       "../FilmRoom.VideoTests/FilmRoom.VideoTests.csproj"
     ],
+    "test-runner": "mtp",
     "mutate": [
       "**/FilmRules.cs",
       "**/Reels/**/*.cs"
