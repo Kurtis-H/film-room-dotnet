@@ -43,6 +43,17 @@ jobs:
         # API, contract and browser tests against every mutant.
         working-directory: tests/FilmRoom.UnitTests
         run: dotnet stryker --config-file ../../stryker-config.json
+      - name: List the mutants the tests let through
+        # The report artifact is the full picture; this puts the survivors in
+        # the log, where they can be read without downloading anything.
+        if: always()
+        working-directory: tests/FilmRoom.UnitTests
+        run: |
+          report=$(ls -t StrykerOutput/*/reports/mutation-report.json 2>/dev/null | head -1)
+          [ -n "$report" ] || { echo "No report"; exit 0; }
+          jq -r '.files | to_entries[] | .key as $f | .value.mutants[]
+            | select(.status == "Survived" or .status == "NoCoverage")
+            | "\(.status)\t\($f | split("/") | .[-1]):\(.location.start.line)\t\(.mutatorName)\t\(.replacement // "" | gsub("\n"; " ") | .[0:80])"' "$report"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
