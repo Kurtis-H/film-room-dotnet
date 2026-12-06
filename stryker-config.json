@@ -2,8 +2,8 @@
   "stryker-config": {
     "project": "FilmRoom.Api.csproj",
     "test-projects": [
-      "tests/FilmRoom.UnitTests/FilmRoom.UnitTests.csproj",
-      "tests/FilmRoom.VideoTests/FilmRoom.VideoTests.csproj"
+      "./FilmRoom.UnitTests.csproj",
+      "../FilmRoom.VideoTests/FilmRoom.VideoTests.csproj"
     ],
     "mutate": [
       "**/FilmRules.cs",

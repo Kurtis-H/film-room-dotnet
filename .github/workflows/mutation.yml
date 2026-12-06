@@ -38,9 +38,13 @@ jobs:
       - name: Install Stryker.NET
         run: dotnet tool restore
       - name: Run Stryker.NET (fails below the break threshold in stryker-config.json)
-        run: dotnet stryker --config-file stryker-config.json
+        # From a test project's folder: at the repo root Stryker sees
+        # FilmRoom.slnx and runs in solution mode, which would also run the
+        # API, contract and browser tests against every mutant.
+        working-directory: tests/FilmRoom.UnitTests
+        run: dotnet stryker --config-file ../../stryker-config.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: mutation-report
-          path: StrykerOutput/
+          path: tests/FilmRoom.UnitTests/StrykerOutput/
