@@ -62,18 +62,27 @@ public class FilmRulesTests
     [Theory]
     [InlineData(30, 1)]
     [InlineData(30_000, 1_001)]
+    [InlineData(1, 1)]
     [InlineData(240, 1)]
     public void A_real_frame_rate_is_fine(int num, int den) =>
         FilmRules.FrameRateProblem(num, den).ShouldBeNull();
 
+    // Either half zero or negative is caught on its own, before any division.
     [Theory]
     [InlineData(0, 1)]
     [InlineData(30, 0)]
+    [InlineData(0, 0)]
     [InlineData(-30, 1)]
+    [InlineData(30, -1)]
+    public void A_frame_rate_must_be_a_positive_fraction(int num, int den) =>
+        FilmRules.FrameRateProblem(num, den).ShouldBe("The frame rate must be a positive fraction, such as 30000/1001.");
+
+    [Theory]
     [InlineData(241, 1)]
     [InlineData(1, 2)]
-    public void An_impossible_frame_rate_is_refused(int num, int den) =>
-        FilmRules.FrameRateProblem(num, den).ShouldNotBeNull();
+    [InlineData(999, 1_000)]
+    public void A_frame_rate_is_1_to_240_a_second(int num, int den) =>
+        FilmRules.FrameRateProblem(num, den).ShouldBe("The frame rate must be between 1 and 240 frames a second.");
 
     [Fact]
     public void Tags_are_trimmed_and_deduplicated()
@@ -93,23 +102,35 @@ public class FilmRulesTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
+    public void An_empty_tag_is_refused(string tag) =>
+        FilmRules.NormalizeTags([tag], Bugs).Problem.ShouldBe("A tag is 1 to 40 characters.");
+
+    [Fact]
+    public void A_missing_tag_is_refused_like_an_empty_one() =>
+        FilmRules.NormalizeTags([null!], Bugs).Problem.ShouldBe("A tag is 1 to 40 characters.");
+
+    [Theory]
     [InlineData("<script>")]
     [InlineData("a;b")]
-    public void A_bad_tag_is_refused(string tag) =>
-        FilmRules.NormalizeTags([tag], Bugs).Problem.ShouldNotBeNull();
+    public void A_tag_with_other_characters_is_refused(string tag) =>
+        FilmRules.NormalizeTags([tag], Bugs).Problem.ShouldBe("A tag can only have letters, digits, spaces and hyphens.");
+
+    [Fact]
+    public void A_refused_tag_returns_no_tags() =>
+        FilmRules.NormalizeTags(["ok", "a;b"], Bugs).Tags.ShouldBeEmpty();
 
     [Fact]
     public void A_tag_is_at_most_40_characters()
     {
         FilmRules.NormalizeTags([new string('a', 40)], Bugs).Problem.ShouldBeNull();
-        FilmRules.NormalizeTags([new string('a', 41)], Bugs).Problem.ShouldNotBeNull();
+        FilmRules.NormalizeTags([new string('a', 41)], Bugs).Problem.ShouldBe("A tag is 1 to 40 characters.");
     }
 
     [Fact]
     public void A_clip_has_at_most_ten_tags()
     {
         FilmRules.TagCountProblem(10).ShouldBeNull();
-        FilmRules.TagCountProblem(11).ShouldNotBeNull();
+        FilmRules.TagCountProblem(11).ShouldBe("A clip can have at most 10 tags.");
     }
 
     [Fact]
@@ -119,9 +140,10 @@ public class FilmRulesTests
     [Fact]
     public void A_playlist_needs_a_clip_and_has_a_limit()
     {
-        FilmRules.PlaylistProblem([], Bugs).ShouldNotBeNull();
+        FilmRules.PlaylistProblem([], Bugs).ShouldBe("A playlist needs at least one clip.");
         FilmRules.PlaylistProblem(Enumerable.Range(1, FilmRules.MaxPlaylistClips).ToArray(), Bugs).ShouldBeNull();
-        FilmRules.PlaylistProblem(Enumerable.Range(1, FilmRules.MaxPlaylistClips + 1).ToArray(), Bugs).ShouldNotBeNull();
+        FilmRules.PlaylistProblem(Enumerable.Range(1, FilmRules.MaxPlaylistClips + 1).ToArray(), Bugs)
+            .ShouldBe("A playlist can have at most 200 clips.");
     }
 
     [Fact]
