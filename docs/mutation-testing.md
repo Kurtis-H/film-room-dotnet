@@ -31,7 +31,7 @@ Stryker runs from the unit test project's folder. At the repo root it finds `Fil
 |---|---|---|
 | First run | 80.15% | 109 of 136 tested mutants killed. |
 | After the first fixes | 91.91% | 125 of 136. The floor went up to 85%. |
-| After pinning the encoder options | see CI | Only planted-bug branches and one equivalent mutant are left. |
+| After pinning the encoder options | 93.38% | 127 of 136. All 9 left are planted-bug branches. |
 
 The first run's survivors were three kinds:
 
@@ -41,7 +41,4 @@ The first run's survivors were three kinds:
 
 ## Expected survivors
 
-Some mutants can't be killed by these tests, and that's correct:
-
-- **Planted-bug branches** (`bugs.Has(...) ? ... : ...`). Unit tests run with no bugs switched on, so a change inside a bug's branch changes nothing. `scripts/prove_bugs.py` proves those branches are caught, with each bug switched on.
-- **Equivalent mutants.** `ToString("0.000000")` mutated to `ToString("")` prints the same instant with fewer digits, which ffmpeg reads the same way.
+The 9 mutants left are all inside planted-bug branches (`bugs.Has(...) ? ... : ...`), in `FrameCount` and in the reel's audio clock, end frame and black gap. Unit tests run with no bugs switched on, so a change inside a bug's branch changes nothing they can see. `scripts/prove_bugs.py` proves those branches are caught, with each bug switched on in turn.
