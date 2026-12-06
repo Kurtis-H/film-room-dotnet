@@ -31,7 +31,7 @@ Stack: ASP.NET Core minimal API, Postgres through Npgsql and Dapper in plain SQL
 | Contract | Pact (PactNet) | The mobile app's own Pact tests record exactly what it sends and reads ([booking-rn](https://github.com/Kurtis-H/booking-rn)); CI replays that contract against the running service, so a change that breaks the app fails here first. |
 | Smoke load | k6 | 8 athletes and 2 coaches for 30 s: no errors, reads under 200 ms and writes under 400 ms at p95, and the answers still right. |
 | Planted bugs | `scripts/prove_bugs.py` | That the tests catch what they claim to catch (below). |
-| Mutation | Stryker.NET (Microsoft Testing Platform runner) | That the unit and video tests notice small changes to the rules and the reel command. CI fails below a 75% score. See [docs/mutation-testing.md](docs/mutation-testing.md). |
+| Mutation | Stryker.NET (Microsoft Testing Platform runner) | That the unit and video tests notice small changes to the rules and the reel command. CI fails below an 85% score. See [docs/mutation-testing.md](docs/mutation-testing.md). |
 | Static analysis | CodeQL, warnings as errors, `dotnet format` | Security and quality findings, and a clean build. |
 
 ### Planted bugs

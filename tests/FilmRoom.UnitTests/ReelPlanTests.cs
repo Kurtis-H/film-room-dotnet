@@ -38,14 +38,21 @@ public class ReelPlanTests
     }
 
     [Fact]
-    public void The_command_reads_the_game_and_writes_the_reel()
+    public void The_command_reads_the_game_and_writes_a_reel_any_player_can_open()
     {
         var args = ReelPlan.FfmpegArguments("game.mp4", "reel.mp4", 30, 1, [new ReelClip(0, 1_000)], Bugs.None);
 
-        args[0].ShouldBe("-y");
-        args[args.ToList().IndexOf("-i") + 1].ShouldBe("game.mp4");
-        args[^1].ShouldBe("reel.mp4");
-        string.Join(' ', args).ShouldContain("-map [v] -map [a]");
+        // Everything but the filter graph, which the test above pins. H.264 in
+        // yuv420p with AAC audio is what browsers and phones play.
+        args.Where((_, i) => i != args.ToList().IndexOf("-filter_complex") + 1).ShouldBe(new[]
+        {
+            "-y", "-v", "error", "-i", "game.mp4",
+            "-filter_complex",
+            "-map", "[v]", "-map", "[a]",
+            "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "128k",
+            "reel.mp4",
+        });
     }
 
     [Fact]

@@ -29,13 +29,15 @@ Stryker runs from the unit test project's folder. At the repo root it finds `Fil
 
 | Run | Score | Note |
 |---|---|---|
-| First run | 80.15% | 109 of 136 tested mutants killed. The floor was set at 75%. |
+| First run | 80.15% | 109 of 136 tested mutants killed. |
+| After the first fixes | 91.91% | 125 of 136. The floor went up to 85%. |
+| After pinning the encoder options | see CI | Only planted-bug branches and one equivalent mutant are left. |
 
 The first run's survivors were three kinds:
 
 - **Messages never checked.** Tests asserted that a problem was reported, not what it said, so an empty message passed. They now assert the exact words.
 - **Edges one step off.** `fpsNumerator <= 0 || fpsDenominator <= 0` survived as `&&` and as `< 0`, and a frame rate of exactly 1 fps wasn't tested. Each half of the check now has its own case, along with 1/1 and 999/1000.
-- **The reel command never pinned.** The video tests build the reel once, in a fixture, so Stryker can't tie that work to a test. The new `ReelPlanTests` check the command's text for a two-clip reel at 29.97 fps.
+- **The reel command never pinned.** The video tests build the reel once, in a fixture, so Stryker can't tie that work to a test. The new `ReelPlanTests` check the command's text for a two-clip reel at 29.97 fps, along with the encoder options that make the reel playable in browsers and on phones.
 
 ## Expected survivors
 
