@@ -1,0 +1,14 @@
+{
+  "stryker-config": {
+    "solution": "FilmRoom.slnx",
+    "project": "FilmRoom.Api.csproj",
+    "test-projects": [
+      "tests/FilmRoom.UnitTests/FilmRoom.UnitTests.csproj",
+      "tests/FilmRoom.VideoTests/FilmRoom.VideoTests.csproj"
+    ],
+    "mutate": ["**/FilmRules.cs", "**/Reels/**/*.cs"],
+    "reporters": ["cleartext", "progress", "html", "json"],
+    "thresholds": { "high": 90, "low": 80, "break": 0 },
+    "concurrency": 4
+  }
+}
