@@ -27,6 +27,7 @@ Stack: ASP.NET Core minimal API, Postgres through Npgsql and Dapper in plain SQL
 | Video | ffmpeg, a numbered test video | Highlight reels are frame-exact: each clip is exactly the frames the API reports, with no black frames at the joins, and every sound lands on its own frame (below). |
 | AI tagging eval | Python, stdlib only | An automatic play tagger is scored per tag (precision, recall, F1, start error) against frozen labels, and CI fails if any tag regresses. See [evals/](evals/README.md). |
 | AI testing skills | Claude skills, Python Playwright | Agent skills for exploratory testing, trace triage and test review, each backed by a tool CI proves: bug reports only score if their repro fails on the bug and passes on the fix. See [ai-skills/](ai-skills/README.md). |
+| React client | Vitest, Testing Library, MSW, axe-core | A React and TypeScript client for the same API (below), tested the way a user uses it: by role and label, against a fake API that answers with the service's own problem details. 57 tests, 98% line coverage, no WCAG 2.1 A or AA violations, and six planted UI bugs it must catch. |
 | UI and API, deployed | Playwright for .NET | The service started as in production, driven through its page by role and label, and over HTTP. A failing test leaves a trace. |
 | Contract | Pact (PactNet) | The mobile app's own Pact tests record exactly what it sends and reads ([booking-rn](https://github.com/Kurtis-H/booking-rn)); CI replays that contract against the running service, so a change that breaks the app fails here first. |
 | Smoke load | k6 | 8 athletes and 2 coaches for 30 s: no errors, reads under 200 ms and writes under 400 ms at p95, and the answers still right. |
@@ -67,6 +68,37 @@ A reel is cut from that game (three clips, out of order) with ffmpeg, then decod
 - **Sync.** Each beep must start within half a frame of the frame it belongs to, wherever the cut moved that frame. Under the 30 fps bug, the clip at 60 s sounds 60 ms (almost 2 frames) late; the correct cut is within 0.1 ms.
 
 Video is trimmed by frame number, so no floating-point time decides the first frame. Audio is trimmed at the exact instant each of those frames starts (`frame * 1001 / 30000`, as a decimal).
+
+## The React client
+
+`web/` is a React 19 and TypeScript client for the same API, the stack a product team would ship. Coaches and athletes sign in with their key, pick a game, filter its clips by tag, watch a clip, and build a playlist; coaches also cut clips.
+
+The parts worth testing are the ones users feel:
+
+- **The clip player** plays one clip out of the full game video: it opens on the clip's first frame and stops on its last, so a clip never runs into the next play. Its state follows the video element's own `play` and `pause` events, so a play the browser refuses never leaves the button saying Pause. Every control has a name and works from the keyboard, and the slider reads out "0:03.200 of 0:10.500".
+- **Times are exact.** Durations keep their milliseconds, and the clip form checks the API's own rules at each edge (end after start, inside the game, at most 5 minutes) before sending, while the API stays the real guard.
+- **Errors are said, not hidden.** A failed request shows the API's reason, never an empty list that looks like "no clips yet".
+- **Roles.** Athletes never see the new-clip form or playlist saving.
+
+The tests use [Testing Library](https://testing-library.com/) queries by role and label, and [MSW](https://mswjs.io/) as a fake API that follows the service's rules: problem details, 401 for an unknown key, 403 when an athlete tries to edit. axe-core checks the player and the whole signed-in workspace for WCAG 2.1 A and AA violations.
+
+Six planted bugs, switched on by `VITE_BUGS`, prove the tests catch what they claim to. `npm run prove-bugs` runs the suite clean (it must pass) and once per bug (it must fail):
+
+| Planted bug | What a user would see | Caught by |
+| --- | --- | --- |
+| `duration-rounds` | 10.5 s shows as 0:11 | 11 tests |
+| `playlist-dupes` | the same clip twice in a playlist | 1 test |
+| `player-overruns` | the clip plays on into the next play | 2 tests |
+| `errors-swallowed` | "No clips yet" when the API is down | 6 tests |
+| `div-button` | Play is a clickable div: no keyboard, no name | 5 tests |
+| `athlete-can-edit` | athletes get the new-clip form | 1 test |
+
+```sh
+cd web && npm ci
+npm run coverage      # component tests; fails below 90% lines
+npm run prove-bugs    # every planted bug caught
+npm run dev           # against the service on :5080, through Vite's /api proxy
+```
 
 ## Run it
 
@@ -109,6 +141,7 @@ load/smoke.js              k6 smoke test
 evals/                     play-tagging eval harness and its regression gate
 ai-skills/                 tools behind the agent skills in .claude/skills/
 scripts/prove_bugs.py      the planted-bug gate
+web/                       React client and its component tests
 stryker-config.json        mutation testing: what's mutated and the score floor
 docs/                      notes, including mutation testing
 ```

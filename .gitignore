@@ -13,3 +13,9 @@ evals/report.json
 
 # Stryker.NET mutation reports
 StrykerOutput/
+
+# React client
+web/node_modules/
+web/dist/
+web/coverage/
+web/*.tsbuildinfo
