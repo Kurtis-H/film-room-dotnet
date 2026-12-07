@@ -1,0 +1,41 @@
+name: Dependency audit
+
+# Known vulnerabilities in the pinned dependencies. Weekly as well as on
+# changes: a new advisory can land on a version that hasn't changed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Known vulnerabilities in dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit==2.10.1
+      - name: Python packages in ai-skills/requirements-dev.txt
+        run: pip-audit -r ai-skills/requirements-dev.txt
+      - name: Python packages in evals/requirements-dev.txt
+        run: pip-audit -r evals/requirements-dev.txt
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: NuGet packages, direct and transitive
+        shell: bash
+        run: |
+          dotnet restore FilmRoom.slnx
+          dotnet list FilmRoom.slnx package --vulnerable --include-transitive | tee audit.txt
+          if grep -q "has the following vulnerable packages" audit.txt; then exit 1; fi
