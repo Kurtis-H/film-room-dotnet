@@ -58,7 +58,26 @@ describe("createApi", () => {
   });
   it("reports a network failure as one, not as a crash", async () => {
     server.use(http.get("/api/games", () => HttpResponse.error()));
-    await expect(createApi("coach-key").games()).rejects.toMatchObject({ status: 0 });
+    await expect(createApi("coach-key").games()).rejects.toMatchObject({
+      status: 0,
+      name: "ApiError",
+      message: "Can't reach the film room. Check your connection and try again.",
+    });
+  });
+  // The three below were found by mutation testing (Stryker): each could break unnoticed.
+  it("names the status when a JSON error has no detail", async () => {
+    server.use(http.get("/api/games", () => HttpResponse.json({ title: "Bad Gateway" }, { status: 502 })));
+    await expect(createApi("coach-key").games()).rejects.toThrow("The film room answered 502.");
+  });
+  it("accepts a success with no body and no content type", async () => {
+    server.use(http.get("/api/me", () => new HttpResponse(null, { status: 204 })));
+    await expect(createApi("coach-key").me()).resolves.toBeNull();
+  });
+  it("sends JSON as JSON, which the API needs to read a body", async () => {
+    let type: string | null = "";
+    server.use(http.post("/api/playlists", ({ request }) => { type = request.headers.get("content-type"); return HttpResponse.json({ id: 1, name: "x", clips: [], totalMs: 0 }, { status: 201 }); }));
+    await createApi("coach-key").createPlaylist("x", []);
+    expect(type).toBe("application/json");
   });
   it("does not hide a failed list as an empty one", async () => {
     server.use(http.get("/api/games/:id/clips", () => problem(500, "The database is down.")));

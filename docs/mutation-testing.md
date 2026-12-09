@@ -42,3 +42,21 @@ The first run's survivors were three kinds:
 ## Expected survivors
 
 The 9 mutants left are all inside planted-bug branches (`bugs.Has(...) ? ... : ...`), in `FrameCount` and in the reel's audio clock, end frame and black gap. Unit tests run with no bugs switched on, so a change inside a bug's branch changes nothing they can see. `scripts/prove_bugs.py` proves those branches are caught, with each bug switched on in turn.
+
+## The web client (StrykerJS)
+
+The React client in `web/` has its own run: [`mutation-web.yml`](../.github/workflows/mutation-web.yml) runs StrykerJS against the component and client tests (about 7 minutes) weekly, on demand, and on pull requests that touch `web/src`. It fails below 80% (`web/stryker.config.json`).
+
+The first run killed 380 of 511 mutants (74%). Most survivors were in five places, and each became a test:
+
+- **The clip form.** Trimming the title, cleaning up the tags (`" red zone, ,blitz ,"` is sent as two tags), the "Saving…" state and clearing the form afterwards could each be removed with every test passing. A form that fails now also keeps what the coach typed, and that's tested too.
+- **The API client's error paths.** A JSON error with no `detail`, a success with no body, and the `Content-Type: application/json` header the API needs in order to read a body.
+- **A race in the clip list.** If a coach opens one game and then another, a slow answer for the first must not replace the second game's clips. The guard was there but nothing tested it. Without it, the new test fails.
+- **Small things that are easy to break:**
+  - staying signed in after a reload;
+  - ignoring a key that's only spaces;
+  - marking the selected game;
+  - showing a clip's tags;
+  - the "no games" and "no clips tagged" messages.
+
+After those tests the client scores 424 of 511 (83%). Most of what survives is display text and markup, along with planted-bug branches, as on the API side.
