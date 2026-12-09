@@ -111,6 +111,11 @@ jobs:
         run: dotnet test --project tests/FilmRoom.ContractTests -c Release --no-build
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: k6 smoke (10 users for 30 s; fails on errors or slow answers)
+        env:
+          # k6's own dashboard, exported as one HTML file at the end (no server kept running).
+          K6_WEB_DASHBOARD: "true"
+          K6_WEB_DASHBOARD_PORT: "-1"
+          K6_WEB_DASHBOARD_EXPORT: /tmp/k6-report.html
         run: k6 run --quiet load/smoke.js
       # Schemathesis reads the API's own description (generated from the endpoints) and
       # sends generated requests, valid and deliberately invalid. Any 500 fails the job.
@@ -141,6 +146,12 @@ jobs:
             -H "X-Api-Key: $FUZZ_KEY" -H "X-Admin-Key: $FILMROOM_ADMIN_KEY" \
             --checks not_a_server_error --max-examples 100 \
             --report junit --report-junit-path schemathesis.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: k6-report
+          path: /tmp/k6-report.html
+          retention-days: 14
       - name: Keep traces of failed tests and the service log
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
