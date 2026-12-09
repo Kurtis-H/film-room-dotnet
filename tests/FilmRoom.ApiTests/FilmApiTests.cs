@@ -58,6 +58,21 @@ public class FilmApiTests(FilmRoomFixture film)
     }
 
     [Fact]
+    public async Task A_control_character_in_a_team_or_member_name_is_refused_not_a_500()
+    {
+        // Found by Schemathesis (Dec 2026), once its runs could reach a real team: the earlier
+        // NUL fix covered clips, games and playlists but not the admin names, so Postgres
+        // refused the insert and the request failed with a 500.
+        var admin = film.Client();
+        admin.DefaultRequestHeaders.Add("X-Admin-Key", FilmRoomApp.AdminKey);
+        var ct = TestContext.Current.CancellationToken;
+        (await admin.PostAsJsonAsync("/admin/teams", new { name = "Wild\u0000cats" }, ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var team = await film.NewTeamAsync();
+        (await admin.PostAsJsonAsync($"/admin/teams/{team.Id}/members", new { name = "\u0000", role = "coach" }, ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PostAsJsonAsync($"/admin/teams/{team.Id}/members", new { name = "Coach\u0007", role = "athlete" }, ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task A_coach_adds_a_game_and_the_team_sees_it()
     {
         var team = await film.NewTeamAsync();
