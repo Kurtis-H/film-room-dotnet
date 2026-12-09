@@ -65,6 +65,11 @@ public static class Endpoints
         {
             return Bad("A team name is 1 to 100 characters.");
         }
+        if (FilmRules.HasControlCharacter(name))
+        {
+            // Postgres refuses to store a NUL (found by Schemathesis, Dec 2026).
+            return Bad("A team name can't contain control characters.");
+        }
         var team = await store.CreateTeamAsync(name);
         return Results.Created($"/admin/teams/{team.Id}", team);
     }
@@ -75,6 +80,10 @@ public static class Endpoints
         if (string.IsNullOrEmpty(name) || name.Length > 100)
         {
             return Bad("A member's name is 1 to 100 characters.");
+        }
+        if (FilmRules.HasControlCharacter(name))
+        {
+            return Bad("A member's name can't contain control characters.");
         }
         if (body.Role is not ("coach" or "athlete"))
         {

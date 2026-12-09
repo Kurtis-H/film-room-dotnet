@@ -1,0 +1,96 @@
+name: DAST
+
+# OWASP ZAP's API scan against the running service. It reads the API's own OpenAPI
+# description (/openapi/v1.json), calls every operation with generated values, runs ZAP's
+# passive and active rules (injection, headers, error leaks...) and fails on any alert not
+# triaged in .zap/rules.tsv. Every request carries a seeded coach's key, so the endpoints
+# behind sign-in are scanned too. Everything stays on the runner: the service listens on
+# localhost and ZAP shares the host network.
+on:
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  zap:
+    name: ZAP API scan finds nothing untriaged
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["127.0.0.1:5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      ConnectionStrings__FilmRoom: Host=127.0.0.1;Username=postgres;Password=postgres;Database=postgres
+      FILMROOM_ADMIN_KEY: dast-admin-key
+      BASE: http://127.0.0.1:5080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build and start the service on localhost
+        run: |
+          dotnet build src/FilmRoom.Api -c Release
+          nohup dotnet run --project src/FilmRoom.Api -c Release --no-build --urls "$BASE" > service.log 2>&1 &
+          for _ in $(seq 60); do curl -fsS "$BASE/health" > /dev/null && exit 0; sleep 1; done
+          cat service.log; exit 1
+      - name: Seed a coach with a game and a clip
+        run: |
+          admin=(-H "X-Admin-Key: $FILMROOM_ADMIN_KEY" -H "Content-Type: application/json")
+          team=$(curl -fsS -X POST "$BASE/admin/teams" "${admin[@]}" -d '{"name":"DAST"}' | jq -r .id)
+          key=$(curl -fsS -X POST "$BASE/admin/teams/$team/members" "${admin[@]}" -d '{"name":"Scan coach","role":"coach"}' | jq -r .apiKey)
+          echo "::add-mask::$key"
+          coach=(-H "X-Api-Key: $key" -H "Content-Type: application/json")
+          game=$(curl -fsS -X POST "$BASE/games" "${coach[@]}" \
+            -d '{"opponent":"Scan","playedOn":"2026-11-21","durationMs":600000,"fpsNumerator":30000,"fpsDenominator":1001}' | jq -r .id)
+          curl -fsS -X POST "$BASE/games/$game/clips" "${coach[@]}" -d '{"title":"Scan clip","startMs":1000,"endMs":5000,"tags":["scan"]}' > /dev/null
+          echo "SCAN_KEY=$key" >> "$GITHUB_ENV"
+      - name: ZAP API scan (rules and triage in .zap/rules.tsv)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          cp .zap/rules.tsv zap/
+          # -z: send the coach's key on every request, so signed-in routes are scanned.
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t "$BASE/openapi/v1.json" -f openapi \
+              -c rules.tsv -r zap.html -J zap.json -w zap.md \
+              -z "-config replacer.full_list(0).description=key -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=X-Api-Key -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$SCAN_KEY"
+      - name: Report
+        if: always()
+        run: |
+          cat zap/zap.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          # Each alert with where and why, in the log, so triage needs no download.
+          python3 - <<'PY'
+          import json, os
+          if not os.path.exists("zap/zap.json"):
+              raise SystemExit(0)
+          for site in json.load(open("zap/zap.json"))["site"]:
+              for a in site["alerts"]:
+                  print(f"== {a['pluginid']} {a['name']} ({a['riskdesc']})")
+                  for i in a["instances"][:5]:
+                      print(f"   {i['method']} {i['uri']} param={i.get('param')!r} "
+                            f"attack={i.get('attack', '')[:80]!r} evidence={i.get('evidence', '')[:80]!r}")
+                  print("   " + a.get("otherinfo", "").replace("\n", " ")[:400])
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: |
+            zap/
+            service.log
