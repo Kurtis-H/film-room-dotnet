@@ -4,6 +4,7 @@ using Npgsql;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
 builder.Services.AddSingleton(sp => Bugs.Parse(sp.GetRequiredService<IConfiguration>()["APP_BUGS"]));
 builder.Services.AddSingleton(sp =>
 {
@@ -36,6 +37,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 await app.Services.GetRequiredService<FilmStore>().EnsureSchemaAsync();
 Endpoints.Map(app);
+app.MapOpenApi();
 PactProviderStates.MapIfEnabled(app);
 
 app.Run();

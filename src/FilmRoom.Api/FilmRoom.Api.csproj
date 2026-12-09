@@ -2,6 +2,8 @@
   <ItemGroup>
     <PackageReference Include="Dapper" />
     <PackageReference Include="Npgsql" />
+    <!-- Describes the API at /openapi/v1.json, generated from the endpoints (Schemathesis fuzzes from it). -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="FilmRoom.UnitTests" />

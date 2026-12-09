@@ -112,6 +112,35 @@ jobs:
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: k6 smoke (10 users for 30 s; fails on errors or slow answers)
         run: k6 run --quiet load/smoke.js
+      # Schemathesis reads the API's own description (generated from the endpoints) and
+      # sends generated requests, valid and deliberately invalid. Any 500 fails the job.
+      - name: Seed a coach, a game, a clip and a playlist for Schemathesis
+        run: |
+          admin=(-H "X-Admin-Key: $FILMROOM_ADMIN_KEY" -H "Content-Type: application/json")
+          team=$(curl -fsS -X POST "$FILMROOM_BASE_URL/admin/teams" "${admin[@]}" -d '{"name":"Schemathesis"}' | jq -r .id)
+          key=$(curl -fsS -X POST "$FILMROOM_BASE_URL/admin/teams/$team/members" "${admin[@]}" -d '{"name":"Fuzz coach","role":"coach"}' | jq -r .apiKey)
+          echo "::add-mask::$key"
+          coach=(-H "X-Api-Key: $key" -H "Content-Type: application/json")
+          game=$(curl -fsS -X POST "$FILMROOM_BASE_URL/games" "${coach[@]}" \
+            -d '{"opponent":"Fuzz","playedOn":"2026-11-21","durationMs":600000,"fpsNumerator":30000,"fpsDenominator":1001}' | jq -r .id)
+          clip=$(curl -fsS -X POST "$FILMROOM_BASE_URL/games/$game/clips" "${coach[@]}" \
+            -d '{"title":"Fuzz clip","startMs":1000,"endMs":5000,"tags":["fuzz"]}' | jq -r .id)
+          playlist=$(curl -fsS -X POST "$FILMROOM_BASE_URL/playlists" "${coach[@]}" \
+            -d "{\"name\":\"Fuzz\",\"clipIds\":[$clip]}" | jq -r .id)
+          {
+            echo "FUZZ_KEY=$key"; echo "FUZZ_TEAM=$team"; echo "FUZZ_GAME=$game"
+            echo "FUZZ_CLIP=$clip"; echo "FUZZ_PLAYLIST=$playlist"
+          } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Schemathesis - no generated request gets a 500
+        run: |
+          pip install --quiet "schemathesis==4.34.2"
+          schemathesis run "$FILMROOM_BASE_URL/openapi/v1.json" \
+            -H "X-Api-Key: $FUZZ_KEY" -H "X-Admin-Key: $FILMROOM_ADMIN_KEY" \
+            --checks not_a_server_error --max-examples 100 \
+            --report junit --report-junit-path schemathesis.xml
       - name: Keep traces of failed tests and the service log
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -120,6 +149,7 @@ jobs:
           path: |
             tests/FilmRoom.E2ETests/bin/Release/net10.0/traces/
             service.log
+            schemathesis.xml
 
   tagging-eval:
     name: Play-tagging eval and its regression gate
