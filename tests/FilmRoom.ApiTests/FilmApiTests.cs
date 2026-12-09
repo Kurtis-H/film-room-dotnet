@@ -176,6 +176,19 @@ public class FilmApiTests(FilmRoomFixture film)
         found.Select(c => c.Id).ShouldBe(new[] { turnover.Id });
     }
 
+    [Fact]
+    public async Task A_control_character_in_a_title_or_opponent_is_refused_not_a_500()
+    {
+        // Found by the generated-input scan (Dec 2026): JSON carries a NUL, .NET keeps it,
+        // and Postgres won't store it, so the request failed with a 500.
+        var team = await film.NewTeamAsync();
+        var game = await NewGameAsync(team);
+        var clip = await team.Coach.PostAsJsonAsync($"/games/{game.Id}/clips", new { title = "Fast\u0000break", startMs = 1_000, endMs = 2_000 }, TestContext.Current.CancellationToken);
+        clip.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var newGame = await team.Coach.PostAsJsonAsync("/games", new { opponent = "Eagles\u0007", playedOn = "2026-11-21", durationMs = 60_000 }, TestContext.Current.CancellationToken);
+        newGame.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Theory]
     [InlineData("red%21")] // "red!": no tag can have it
     [InlineData("%20%20")] // only spaces
