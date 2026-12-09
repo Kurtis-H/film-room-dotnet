@@ -101,6 +101,12 @@ public static class FilmRules
         return null;
     }
 
+    /// <summary>
+    /// Control characters have no place in a name, and Postgres refuses to store a NUL:
+    /// before this check, one in a title was a 500.
+    /// </summary>
+    public static bool HasControlCharacter(string text) => text.Any(char.IsControl);
+
     public static int TotalMs(IEnumerable<(int StartMs, int EndMs)> clips) => clips.Sum(c => c.EndMs - c.StartMs);
 
     /// <summary>A video file under /media/: lower-case letters, digits and hyphens, then .webm or .mp4.</summary>

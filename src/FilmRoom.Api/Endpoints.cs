@@ -96,6 +96,10 @@ public static class Endpoints
             {
                 return Bad("An opponent is 1 to 100 characters.");
             }
+            if (FilmRules.HasControlCharacter(opponent))
+            {
+                return Bad("An opponent can't contain control characters.");
+            }
             if (!DateOnly.TryParseExact(body.PlayedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var playedOn))
             {
                 return Bad("Give the date played as YYYY-MM-DD.");
@@ -143,6 +147,10 @@ public static class Endpoints
             {
                 return Bad("A clip title is 1 to 200 characters.");
             }
+            if (FilmRules.HasControlCharacter(title))
+            {
+                return Bad("A clip title can't contain control characters.");
+            }
             if (body.StartMs is not { } start || body.EndMs is not { } end)
             {
                 return Bad("Give the clip's startMs and endMs.");
@@ -168,7 +176,18 @@ public static class Endpoints
             {
                 return NotFound("game");
             }
-            var wanted = tag is null ? null : FilmRules.NormalizeTags([tag], bugs).Tags.FirstOrDefault();
+            string? wanted = null;
+            if (tag is not null)
+            {
+                // A tag that breaks the rules can't be on any clip. Before this it normalized to
+                // nothing, the filter fell away, and every clip came back.
+                var (tags, problem) = FilmRules.NormalizeTags([tag], bugs);
+                if (problem is not null)
+                {
+                    return Bad(problem);
+                }
+                wanted = tags[0];
+            }
             return Results.Ok(await store.ListClipsAsync(caller.TeamId, gameId, wanted, bugs));
         });
 
@@ -213,6 +232,10 @@ public static class Endpoints
             if (string.IsNullOrEmpty(name) || name.Length > 100)
             {
                 return Bad("A playlist name is 1 to 100 characters.");
+            }
+            if (FilmRules.HasControlCharacter(name))
+            {
+                return Bad("A playlist name can't contain control characters.");
             }
             var ids = body.ClipIds ?? [];
             if (FilmRules.PlaylistProblem(ids, bugs) is { } problem)
