@@ -1,0 +1,8 @@
+# Schemathesis (the e2e job in ci.yml). Its generated ids almost never exist, so the
+# id-taking endpoints would only ever answer 404. These pin ids the CI step creates first,
+# so the generated requests reach each endpoint's real logic.
+[parameters]
+"path.teamId" = "${FUZZ_TEAM}"
+"path.gameId" = "${FUZZ_GAME}"
+"path.clipId" = "${FUZZ_CLIP}"
+"path.playlistId" = "${FUZZ_PLAYLIST}"

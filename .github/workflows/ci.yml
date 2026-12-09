@@ -114,13 +114,23 @@ jobs:
         run: k6 run --quiet load/smoke.js
       # Schemathesis reads the API's own description (generated from the endpoints) and
       # sends generated requests, valid and deliberately invalid. Any 500 fails the job.
-      - name: Seed a coach for Schemathesis
+      - name: Seed a coach, a game, a clip and a playlist for Schemathesis
         run: |
           admin=(-H "X-Admin-Key: $FILMROOM_ADMIN_KEY" -H "Content-Type: application/json")
           team=$(curl -fsS -X POST "$FILMROOM_BASE_URL/admin/teams" "${admin[@]}" -d '{"name":"Schemathesis"}' | jq -r .id)
           key=$(curl -fsS -X POST "$FILMROOM_BASE_URL/admin/teams/$team/members" "${admin[@]}" -d '{"name":"Fuzz coach","role":"coach"}' | jq -r .apiKey)
           echo "::add-mask::$key"
-          echo "FUZZ_KEY=$key" >> "$GITHUB_ENV"
+          coach=(-H "X-Api-Key: $key" -H "Content-Type: application/json")
+          game=$(curl -fsS -X POST "$FILMROOM_BASE_URL/games" "${coach[@]}" \
+            -d '{"opponent":"Fuzz","playedOn":"2026-11-21","durationMs":600000,"fpsNumerator":30000,"fpsDenominator":1001}' | jq -r .id)
+          clip=$(curl -fsS -X POST "$FILMROOM_BASE_URL/games/$game/clips" "${coach[@]}" \
+            -d '{"title":"Fuzz clip","startMs":1000,"endMs":5000,"tags":["fuzz"]}' | jq -r .id)
+          playlist=$(curl -fsS -X POST "$FILMROOM_BASE_URL/playlists" "${coach[@]}" \
+            -d "{\"name\":\"Fuzz\",\"clipIds\":[$clip]}" | jq -r .id)
+          {
+            echo "FUZZ_KEY=$key"; echo "FUZZ_TEAM=$team"; echo "FUZZ_GAME=$game"
+            echo "FUZZ_CLIP=$clip"; echo "FUZZ_PLAYLIST=$playlist"
+          } >> "$GITHUB_ENV"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
