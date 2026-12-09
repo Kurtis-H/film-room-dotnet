@@ -29,7 +29,7 @@ Stack: ASP.NET Core minimal API, Postgres through Npgsql and Dapper in plain SQL
 | AI testing skills | Claude skills, Python Playwright | Agent skills for exploratory testing, trace triage and test review, each backed by a tool CI proves: bug reports only score if their repro fails on the bug and passes on the fix. See [ai-skills/](ai-skills/README.md). |
 | React client | Vitest, Testing Library, MSW, axe-core | A React and TypeScript client for the same API (below), tested the way a user uses it: by role and label, against a fake API that answers with the service's own problem details. 57 tests, 98% line coverage, no WCAG 2.1 A or AA violations, and six planted UI bugs it must catch. |
 | UI and API, deployed | Playwright for .NET | The service started as in production, driven through its page by role and label, and over HTTP. A failing test leaves a trace. |
-| Contract | Pact (PactNet) | The mobile app's own Pact tests record exactly what it sends and reads ([booking-rn](https://github.com/Kurtis-H/booking-rn)); CI replays that contract against the running service, so a change that breaks the app fails here first. |
+| Contract | Pact (PactNet, pact-js) | Two consumers record exactly what they send and read: the mobile app ([booking-rn](https://github.com/Kurtis-H/booking-rn)) and this repo's own React client ([`web/pact/`](web/pact/api.pact.test.ts), from its real API client, including making clips and playlists and showing the API's error text). CI replays both contracts against the running service, so an API change that breaks either client fails here first. |
 | Smoke load | k6 | 8 athletes and 2 coaches for 30 s: no errors, reads under 200 ms and writes under 400 ms at p95, and the answers still right. |
 | Planted bugs | `scripts/prove_bugs.py` | That the tests catch what they claim to catch (below). |
 | Mutation | Stryker.NET (Microsoft Testing Platform runner) | That the unit and video tests notice small changes to the rules and the reel command. It scores 93%, and CI fails below 85%. See [docs/mutation-testing.md](docs/mutation-testing.md). |
@@ -136,7 +136,7 @@ tests/FilmRoom.UnitTests/  the rules, no I/O
 tests/FilmRoom.ApiTests/   HTTP against the real app and a real Postgres
 tests/FilmRoom.VideoTests/ highlight reels, checked frame by frame and beep by beep
 tests/FilmRoom.E2ETests/   Playwright against the running service
-tests/FilmRoom.ContractTests/  Pact verification of consumer contracts in pacts/
+tests/FilmRoom.ContractTests/  Pact verification of both consumer contracts in pacts/
 load/smoke.js              k6 smoke test
 evals/                     play-tagging eval harness and its regression gate
 ai-skills/                 tools behind the agent skills in .claude/skills/

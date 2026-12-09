@@ -12,6 +12,7 @@ namespace FilmRoom.Api;
 public static class PactProviderStates
 {
     public const string AthleteKey = "pact-athlete-key";
+    public const string CoachKey = "pact-coach-key";
 
     public sealed record StateChange(string? State, string? Action);
 
@@ -34,6 +35,7 @@ public static class PactProviderStates
         return change.State switch
         {
             "an athlete on a team with a game that has a clip tagged turnover" => Results.Ok(await AthleteWithTaggedClipAsync(store)),
+            "a coach on a team with a game that has a clip" => Results.Ok(await CoachWithClipAsync(store)),
             null or "" => Results.Ok(new { }),
             _ => Results.Problem(detail: $"No provider state called '{change.State}'.", statusCode: StatusCodes.Status400BadRequest),
         };
@@ -53,5 +55,21 @@ public static class PactProviderStates
         var game = await store.CreateGameAsync(athlete.TeamId, "Eagles", new DateOnly(2026, 11, 21), 5_400_000, 30_000, 1_001, null);
         await store.CreateClipAsync(game.Id, "Steal", 1_500, 4_250, athlete.MemberId, ["turnover"]);
         return new { gameId = game.Id };
+    }
+
+    /// <summary>For the web client's contract (pacts/film-room-web-...): a coach can make clips and playlists.</summary>
+    private static async Task<object> CoachWithClipAsync(FilmStore store)
+    {
+        var coach = await store.FindCallerAsync(CoachKey);
+        if (coach is null)
+        {
+            var team = await store.CreateTeamAsync("Web contract test team");
+            await store.AddMemberWithKeyAsync(team.Id, "Contract coach", "coach", CoachKey);
+            coach = await store.FindCallerAsync(CoachKey)
+                ?? throw new InvalidOperationException("The contract coach wasn't saved.");
+        }
+        var game = await store.CreateGameAsync(coach.TeamId, "Eagles", new DateOnly(2026, 11, 21), 5_400_000, 30_000, 1_001, null);
+        var clipId = await store.CreateClipAsync(game.Id, "Steal", 1_500, 4_250, coach.MemberId, ["turnover"]);
+        return new { gameId = game.Id, clipId };
     }
 }

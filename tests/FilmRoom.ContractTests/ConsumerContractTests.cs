@@ -26,12 +26,21 @@ public class ConsumerContractTests
         return dir?.FullName ?? throw new InvalidOperationException("Couldn't find the repository root (FilmRoom.slnx).");
     }
 
-    private static FileInfo Contract() => new(Path.Join(RepoRoot(), "pacts", "booking-rn-film-room-dotnet.json"));
+    private static FileInfo Contract(string consumer = "booking-rn") => new(Path.Join(RepoRoot(), "pacts", $"{consumer}-film-room-dotnet.json"));
 
     [Fact]
     public void The_service_honors_booking_rns_contract()
     {
         var pact = Contract();
+        Assert.True(pact.Exists, $"No contract at {pact.FullName}");
+        Verify(pact);
+    }
+
+    [Fact]
+    public void The_service_honors_the_web_clients_contract()
+    {
+        // Written by web/pact/api.pact.test.ts from the React client's real API calls.
+        var pact = Contract("film-room-web");
         Assert.True(pact.Exists, $"No contract at {pact.FullName}");
         Verify(pact);
     }

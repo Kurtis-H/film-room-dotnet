@@ -9,13 +9,15 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "prove-bugs": "node scripts/prove-bugs.mjs"
+    "prove-bugs": "node scripts/prove-bugs.mjs",
+    "pact": "vitest run --config vitest.pact.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@pact-foundation/pact": "^17.1.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
