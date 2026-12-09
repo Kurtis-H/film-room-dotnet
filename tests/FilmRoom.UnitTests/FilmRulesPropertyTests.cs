@@ -1,3 +1,5 @@
+using FilmRoom.Api;
+
 namespace FilmRoom.UnitTests;
 
 /// <summary>
