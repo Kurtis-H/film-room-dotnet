@@ -30,6 +30,8 @@ app.Use(async (context, next) =>
     var headers = context.Response.Headers;
     headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
     headers.XContentTypeOptions = "nosniff";
+    // Other sites may not load what this serves (found missing by ZAP's API scan, Dec 2026).
+    headers["Cross-Origin-Resource-Policy"] = "same-origin";
     headers["Referrer-Policy"] = "no-referrer";
     await next();
 });

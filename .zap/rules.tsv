@@ -1,0 +1,5 @@
+# ZAP rule triage for the API scan (.github/workflows/dast.yml).
+# One rule per line: id, action (IGNORE, INFO, WARN or FAIL), and why.
+# Unlisted rules are WARN, and the scan fails on WARN or FAIL, so every alert
+# ZAP raises is either fixed or written down here with a reason.
+100001	IGNORE	Unexpected Content-Type: the only hit is "/", the HTML page the service serves alongside the API (wwwroot). It is meant to be text/html.

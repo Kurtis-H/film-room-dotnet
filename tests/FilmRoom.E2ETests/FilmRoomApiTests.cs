@@ -17,6 +17,19 @@ public class FilmRoomApiTests(FilmRoomServer server)
         headers["x-content-type-options"].ShouldBe("nosniff");
     }
 
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/health")]
+    [InlineData("/games")]
+    public async Task Other_sites_may_not_embed_what_the_service_serves(string path)
+    {
+        // Found by ZAP's API scan (Dec 2026): no Cross-Origin-Resource-Policy header was sent.
+        var api = await server.Api();
+        var response = await api.GetAsync(path);
+
+        response.Headers["cross-origin-resource-policy"].ShouldBe("same-origin");
+    }
+
     [Fact]
     public async Task Errors_are_problem_details()
     {
