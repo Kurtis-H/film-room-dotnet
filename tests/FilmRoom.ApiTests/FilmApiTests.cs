@@ -176,6 +176,23 @@ public class FilmApiTests(FilmRoomFixture film)
         found.Select(c => c.Id).ShouldBe(new[] { turnover.Id });
     }
 
+    [Theory]
+    [InlineData("red%21")] // "red!": no tag can have it
+    [InlineData("%20%20")] // only spaces
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task A_filter_for_a_tag_that_cannot_exist_is_refused_not_ignored(string tag)
+    {
+        // Found by the generated-input scan (Dec 2026): a tag that fails the rules
+        // normalized to nothing, the filter fell away, and every clip came back,
+        // as if the athlete had asked for all of them.
+        var team = await film.NewTeamAsync();
+        var game = await NewGameAsync(team);
+        await NewClipAsync(team, game.Id, 1_000, 2_000, "turnover");
+
+        var response = await team.Athlete.GetAsync($"/games/{game.Id}/clips?tag={tag}", TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Tags_are_stored_once_whatever_the_case()
     {
