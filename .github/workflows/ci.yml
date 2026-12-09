@@ -107,7 +107,7 @@ jobs:
         run: pwsh tests/FilmRoom.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Playwright tests
         run: dotnet test --project tests/FilmRoom.E2ETests -c Release --no-build
-      - name: Pact - the service honors booking-rn's contract
+      - name: Pact - the service honors the mobile app's and the web client's contracts
         run: dotnet test --project tests/FilmRoom.ContractTests -c Release --no-build
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: k6 smoke (10 users for 30 s; fails on errors or slow answers)
@@ -242,5 +242,10 @@ jobs:
         run: npm run coverage
       - name: Every planted bug is caught by the component tests
         run: npm run prove-bugs
+      - name: Pact - record the client's contract; the committed copy must be current
+        # The .NET job replays pacts/film-room-web-film-room-dotnet.json against the service.
+        run: |
+          npm run pact
+          git diff --exit-code -- ../pacts/film-room-web-film-room-dotnet.json
       - name: Production build
         run: npm run build
