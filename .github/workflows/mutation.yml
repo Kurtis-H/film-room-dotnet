@@ -66,3 +66,9 @@ jobs:
         with:
           name: mutation-report
           path: tests/FilmRoom.UnitTests/StrykerOutput/
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
+        with:
+          results: |
+            stryker Mutation score (Stryker.NET): tests/FilmRoom.UnitTests/StrykerOutput/**/mutation-report.json

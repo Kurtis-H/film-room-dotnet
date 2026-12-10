@@ -42,6 +42,12 @@ jobs:
         with:
           name: test-results
           path: results/
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
+        with:
+          results: |
+            trx Unit and API tests: results/*.trx
 
   planted-bugs:
     name: Every planted bug is caught by its own tests
@@ -106,9 +112,9 @@ jobs:
       - name: Install Chromium for Playwright
         run: pwsh tests/FilmRoom.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Playwright tests
-        run: dotnet test --project tests/FilmRoom.E2ETests -c Release --no-build
+        run: dotnet test --project tests/FilmRoom.E2ETests -c Release --no-build --report-xunit-trx --results-directory "$PWD/e2e-results"
       - name: Pact - the service honors the mobile app's and the web client's contracts
-        run: dotnet test --project tests/FilmRoom.ContractTests -c Release --no-build
+        run: dotnet test --project tests/FilmRoom.ContractTests -c Release --no-build --report-xunit-trx --results-directory "$PWD/pact-results"
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: k6 smoke (10 users for 30 s; fails on errors or slow answers)
         env:
@@ -116,7 +122,7 @@ jobs:
           K6_WEB_DASHBOARD: "true"
           K6_WEB_DASHBOARD_PORT: "-1"
           K6_WEB_DASHBOARD_EXPORT: /tmp/k6-report.html
-        run: k6 run --quiet load/smoke.js
+        run: k6 run --quiet --summary-export /tmp/k6-summary.json load/smoke.js
       # Schemathesis reads the API's own description (generated from the endpoints) and
       # sends generated requests, valid and deliberately invalid. Any 500 fails the job.
       - name: Seed a coach, a game, a clip and a playlist for Schemathesis
@@ -161,6 +167,15 @@ jobs:
             tests/FilmRoom.E2ETests/bin/Release/net10.0/traces/
             service.log
             schemathesis.xml
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
+        with:
+          results: |
+            trx Playwright tests: e2e-results/*.trx
+            trx Pact contract tests: pact-results/*.trx
+            k6 Load smoke (k6): /tmp/k6-summary.json
+            junit API fuzzing (Schemathesis): schemathesis.xml
 
   tagging-eval:
     name: Play-tagging eval and its regression gate
@@ -186,6 +201,22 @@ jobs:
         run: python run_eval.py --report report.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every planted tagger regression trips the gate
         run: python prove_regressions.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Eval score for the dashboard
+        id: eval
+        if: always() && hashFiles('evals/report.json') != ''
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          r = json.load(open("report.json"))
+          f1 = sum(t["f1"] for t in r["tags"]) / len(r["tags"])
+          print(f"f1=F1 {f1:.3f}, macro over {len(r['tags'])} tags and {r['labels']:,} labeled plays")
+          PY
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@f0728d825329752a7af3d85e18c9f71e507828cc # main
+        with:
+          results: |
+            text Play-tagging eval: ${{ steps.eval.outputs.f1 }}
 
   ai-skills:
     name: AI testing skills (scored bug reports, trace triage, test review)
