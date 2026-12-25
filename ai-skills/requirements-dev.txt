@@ -1,2 +1,2 @@
 pytest==9.1.1
-playwright==1.65.3
+playwright==1.66.1
